@@ -6,16 +6,16 @@
   <meta name="theme-color" content="#0b1014">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Vicious</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.5.0">
+  <link rel="manifest" href="./manifest.webmanifest?v=0.7.0">
   <link rel="apple-touch-icon" href="./icon-180.png">
-  <link rel="stylesheet" href="./styles.css?v=0.5.0">
+  <link rel="stylesheet" href="./styles.css?v=0.7.0">
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div>
         <div class="eyebrow">EXVS2IB PERFORMANCE LAB</div>
-        <div class="title-row"><h1>Vicious</h1><span id="versionBadge" class="version-badge">v0.5</span></div>
+        <div class="title-row"><h1>Vicious</h1><span id="versionBadge" class="version-badge">v0.7.0</span></div>
       </div>
       <button id="importOpen" class="icon-btn" aria-label="データを同期">＋</button>
     </header>
@@ -26,6 +26,10 @@
     </div>
 
     <main>
+      <section class="section-card coach-card" id="coachCard">
+        <div class="section-title-row"><h2>次の一戦</h2><span class="muted">実戦ミッション</span></div>
+        <div id="coachBody"></div>
+      </section>
       <section id="emptyState" class="empty hidden">
         <div class="logo-mark">V</div>
         <h2>戦績を読み込む</h2>
@@ -40,8 +44,8 @@
           <button class="mode-chip" data-mode="fixed">固定 <span id="count-fixed">0</span></button>
           <button class="mode-chip" data-mode="unknown">未判定 <span id="count-unknown">0</span></button>
         </div>
-        <div id="unknownNotice" class="notice hidden">
-          <div><strong>出撃形式が未判定の戦績があります</strong><div class="muted">自動判定できなかった日だけ手動で直せます。</div></div>
+        <div id="unknownNotice" class="notice">
+          <div><strong id="unknownNoticeTitle">出撃形式</strong><div class="muted">同じ日でも1戦ずつ確認・訂正できます。</div></div>
           <button id="fixUnknownBtn" class="secondary compact">修正</button>
         </div>
 
@@ -65,7 +69,7 @@
 
         <section id="missionCard" class="section-card">
           <div class="section-title-row">
-            <div><div class="eyebrow">NEXT FOCUS</div><h2>次の10戦ミッション</h2></div>
+            <div><div class="eyebrow">NEXT FOCUS</div><h2>戦績で追う10戦ミッション</h2></div>
             <span id="missionStatus" class="pill">候補</span>
           </div>
           <div id="missionBody"></div>
@@ -97,13 +101,22 @@
     </nav>
   </div>
 
+  <dialog id="modeDialog">
+    <div class="dialog-card"><div class="dialog-head"><h2>出撃形式の確認</h2><form method="dialog"><button class="close-btn" aria-label="閉じる">×</button></form></div>
+      <div class="coach-options"><select id="editModeFilter" aria-label="表示する形式"><option value="unknown">未判定</option><option value="all">全形式</option><option value="fixed">固定</option><option value="shuffle">シャッフル</option></select><select id="editModeDay" aria-label="表示する日付"></select></div>
+      <div id="modeMessage" class="muted" role="status"></div><div id="editModeList"></div>
+      <div class="coach-saved"><button id="modePrev" class="secondary compact">前へ</button><span id="modePage"></span><button id="modeNext" class="secondary compact">次へ</button></div>
+    </div>
+  </dialog>
   <dialog id="importDialog">
     <form method="dialog" class="dialog-card">
       <div class="dialog-head">
         <div><div class="eyebrow">DATA</div><h2>戦績データ</h2></div>
         <button value="cancel" class="close-btn">×</button>
       </div>
-      <p class="muted">同期JSONの読込・全戦績のバックアップができます。URLや認証情報は保存しません。</p>
+      <p class="muted">同期JSONを読み込めます。全データのコピーには戦績・自作課題・振り返りが含まれます。</p>
+      <button type="button" id="copyBookmark" class="secondary">同期ブックマークのURLをコピー</button>
+      <p class="muted">Safariの同期ブックマークのURLに貼り付けてください。日別一覧で初回にクラス横の1人・2人のマークを登録できます。</p>
       <textarea id="jsonInput" placeholder='{"schemaVersion":7,...}'></textarea>
       <div class="dialog-actions">
         <button type="button" id="pasteBtn" class="secondary">貼り付け</button>
@@ -117,6 +130,7 @@
     </form>
   </dialog>
 
-  <script src="./app.js?v=0.5.0"></script>
+  <script src="./coach.js?v=0.7.0"></script>
+  <script src="./app.js?v=0.7.0"></script>
 </body>
 </html>
