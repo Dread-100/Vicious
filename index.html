@@ -6,16 +6,16 @@
   <meta name="theme-color" content="#0b1014">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Vicious</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.7.0">
+  <link rel="manifest" href="./manifest.webmanifest?v=0.7.1">
   <link rel="apple-touch-icon" href="./icon-180.png">
-  <link rel="stylesheet" href="./styles.css?v=0.7.0">
+  <link rel="stylesheet" href="./styles.css?v=0.7.1">
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div>
         <div class="eyebrow">EXVS2IB PERFORMANCE LAB</div>
-        <div class="title-row"><h1>Vicious</h1><span id="versionBadge" class="version-badge">v0.7.0</span></div>
+        <div class="title-row"><h1>Vicious</h1><span id="versionBadge" class="version-badge">v0.7.1</span></div>
       </div>
       <button id="importOpen" class="icon-btn" aria-label="データを同期">＋</button>
     </header>
@@ -30,6 +30,22 @@
         <div class="section-title-row"><h2>次の一戦</h2><span class="muted">実戦ミッション</span></div>
         <div id="coachBody"></div>
       </section>
+      <section id="statsFilters" aria-label="戦績の集計範囲">
+        <div class="mode-strip" id="modeStrip">
+          <button class="mode-chip active" data-mode="all">全体 <span id="count-all">0</span></button>
+          <button class="mode-chip" data-mode="shuffle">シャッフル <span id="count-shuffle">0</span></button>
+          <button class="mode-chip" data-mode="fixed">固定 <span id="count-fixed">0</span></button>
+          <button class="mode-chip" data-mode="unknown">未判定 <span id="count-unknown">0</span></button>
+        </div>
+        <div id="fixedBreakdown" hidden>
+          <div class="fixed-strip" role="group" aria-label="固定の内訳">
+            <button class="mode-chip" data-fixed-filter="all">総合 <span>0</span></button>
+            <button class="mode-chip" data-fixed-filter="recruit">パートナー急募 <span>0</span></button>
+            <button class="mode-chip" data-fixed-filter="other">それ以外 <span>0</span></button>
+          </div>
+          <p class="muted" id="fixedPending" hidden></p>
+        </div>
+      </section>
       <section id="emptyState" class="empty hidden">
         <div class="logo-mark">V</div>
         <h2>戦績を読み込む</h2>
@@ -38,12 +54,6 @@
       </section>
 
       <section id="dashboard">
-        <div class="mode-strip" id="modeStrip">
-          <button class="mode-chip active" data-mode="all">全体 <span id="count-all">0</span></button>
-          <button class="mode-chip" data-mode="shuffle">シャッフル <span id="count-shuffle">0</span></button>
-          <button class="mode-chip" data-mode="fixed">固定 <span id="count-fixed">0</span></button>
-          <button class="mode-chip" data-mode="unknown">未判定 <span id="count-unknown">0</span></button>
-        </div>
         <div id="unknownNotice" class="notice">
           <div><strong id="unknownNoticeTitle">出撃形式</strong><div class="muted">同じ日でも1戦ずつ確認・訂正できます。</div></div>
           <button id="fixUnknownBtn" class="secondary compact">修正</button>
@@ -130,7 +140,7 @@
     </form>
   </dialog>
 
-  <script src="./coach.js?v=0.7.0"></script>
-  <script src="./app.js?v=0.7.0"></script>
+  <script src="./coach.js?v=0.7.1"></script>
+  <script src="./app.js?v=0.7.1"></script>
 </body>
 </html>

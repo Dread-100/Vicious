@@ -21,3 +21,7 @@
 .mode-row select { grid-column:2; grid-row:1 / 3; }
 #modeDialog { max-height:85vh; overflow-y:auto; }
 button:focus-visible,summary:focus-visible,select:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+
+.fixed-strip { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+#fixedPending { margin:0 0 12px; }
+.mode-row select.partner-select { grid-row:auto; grid-column:1 / -1; }

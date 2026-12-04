@@ -13,11 +13,12 @@ const dayLinksFrom=(d,u)=>{const out=new Map();for(const a of d.querySelectorAll
 let dayUrls=[];
 if(location.pathname.includes('/results/classmatch/fight/daily_detail')){const x=new URL(location.href);x.searchParams.delete('page');dayUrls=[x.href]}else dayUrls=dayLinksFrom(document,location.href);
 if(!dayUrls.length){alert('各日付を選ぶ戦績画面、または日別戦績一覧でVicious同期を実行してください。');return}
-const overlay=document.createElement('div');overlay.id='vicious-sync-overlay';overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(7,10,15,.97);color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:22px;box-sizing:border-box;overflow:auto';overlay.innerHTML=`<div style="max-width:560px;margin:7vh auto 0"><div style="font-size:12px;letter-spacing:.16em;color:#8ea0b5">VICIOUS SYNC v0.7.0</div><div style="font-size:28px;font-weight:850;margin:5px 0 12px">まとめて同期</div><div id="vs-status" style="font-size:15px;line-height:1.65;color:#d7dee8">準備中…</div><div style="height:9px;background:#202733;border-radius:99px;overflow:hidden;margin-top:18px"><div id="vs-bar" style="height:100%;width:2%;background:#fff;transition:width .18s"></div></div><div id="vs-result" style="margin-top:22px"></div><div id="vs-actions" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px"></div></div>`;document.body.appendChild(overlay);
+const overlay=document.createElement('div');overlay.id='vicious-sync-overlay';overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(7,10,15,.97);color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:22px;box-sizing:border-box;overflow:auto';overlay.innerHTML=`<div style="max-width:560px;margin:7vh auto 0"><div style="font-size:12px;letter-spacing:.16em;color:#8ea0b5">VICIOUS SYNC v0.7.1</div><div style="font-size:28px;font-weight:850;margin:5px 0 12px">まとめて同期</div><div id="vs-status" style="font-size:15px;line-height:1.65;color:#d7dee8">準備中…</div><div style="height:9px;background:#202733;border-radius:99px;overflow:hidden;margin-top:18px"><div id="vs-bar" style="height:100%;width:2%;background:#fff;transition:width .18s"></div></div><div id="vs-result" style="margin-top:22px"></div><div id="vs-actions" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px"></div></div>`;document.body.appendChild(overlay);
 const status=overlay.querySelector('#vs-status'),bar=overlay.querySelector('#vs-bar'),result=overlay.querySelector('#vs-result'),actions=overlay.querySelector('#vs-actions');
 const setStatus=(s,p)=>{status.textContent=s;if(p!=null)bar.style.width=Math.max(2,Math.min(100,p))+'%'};
 const button=(label,primary,fn)=>{const b=document.createElement('button');b.textContent=label;b.style.cssText=`flex:1;padding:14px 12px;border-radius:12px;border:${primary?'0':'1px solid #536070'};font-size:16px;font-weight:750;background:${primary?'#fff':'transparent'};color:${primary?'#0a0e14':'#fff'}`;b.onclick=fn;actions.appendChild(b);return b};
 const fetchDoc=async u=>{const r=await fetch(u,{credentials:'include',cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const h=await r.text(),d=new DOMParser().parseFromString(h,'text/html');if(/login/i.test(r.url))throw new Error('ログイン状態を確認してください');return[h,d]};
+const PARTNER_KEY = 'vicious.bookmarklet.partner.v1';
 const CAL_KEY = 'vicious.mode-icons.v1';
 const labels = {shuffle:'シャッフル',fixed:'固定'};
 const emptyMode = () => ({mode:'unknown',confidence:'unverified'});
@@ -125,7 +126,62 @@ async function chooseRun(){
     if(current.pair)button('登録解除',false,()=>{delete current.pair;delete current.one;save(CAL_KEY,current);start(null)});
   });
 }
-const daily=async(d,u,rules)=>{const box=[...d.querySelectorAll('.content > .box')][0]||d,day=text(box.querySelector('h3 .datetime'))||text(d.querySelector('h3 .datetime')),venue=text(box.querySelector('h3 .col-stand'))||text(d.querySelector('h3 .col-stand')),rows=[];for(const a of d.querySelectorAll('a.vs-detail[href*="match_detail"]')){const href=new URL(a.getAttribute('href'),u).href,x=new URL(href),ts=x.searchParams.get('ts');if(!ts)continue;let n=text(a.querySelector('p.fz-xs.fw-b'));if(/^\d+WINS$/i.test(n))n='';const mi=rowMode(a,u,rules);rows.push({href,ts,time:text(a.querySelector('.datetime')),result:a.classList.contains('win')?'win':a.classList.contains('lose')?'lose':null,name:n,mode:mi.mode,modeConfidence:mi.confidence})}const pages=[...d.querySelectorAll('.page-send a[href*="daily_detail"]')].map(a=>new URL(a.getAttribute('href'),u).href);return{day,venue,rows,pages}};
+// The official label belongs to one match. Player names and navigation can contain the same text.
+function recruitBadges(root, ignore) {
+  const isLabel=value=>/^(?:出撃形式[:：]?)?[【(［〔「]?パートナー急募[】)］〕」]?(?:で出撃|出撃)?$/.test(
+    (value||'').normalize('NFKC').replace(/\s+/g,''));
+  const ignored='nav,footer,script,style,template,noscript,[role="navigation"],.name,.player-name,'+ignore;
+  const badges=[];
+  for(const el of [root,...root.querySelectorAll('*')]){
+    if(el.closest(ignored))continue;
+    if(['alt','title','aria-label'].some(key=>isLabel(el.getAttribute(key)))){badges.push(el);continue}
+    if(!el.querySelector(ignored) && ([...el.childNodes].some(n=>n.nodeType===3 && isLabel(n.nodeValue)) ||
+        (el.childElementCount<=3 && isLabel(el.textContent)))) badges.push(el);
+  }
+  return badges;
+}
+function isMatchDetail(d){
+  return !!(d.querySelector('#panel1 .name,#panel1 img.item-icon-img') && d.querySelector('#panel3 li.item'));
+}
+function detailPartner(d, name) {
+  const panel=d.querySelector('#panel1');
+  const players=[...panel.querySelectorAll('.name')];
+  const self=name?players.findIndex(el=>text(el)===name):-1;
+  let ambiguous=false;
+  // Find the smallest player/team container owning a badge. A banner outside these containers describes the match.
+  const root=panel.closest('main,.content')||d.body;
+  for(const badge of recruitBadges(root,'a[href],body > header,#panel3,.menu,#menu,.breadcrumb,#vicious-sync-overlay')){
+    let group=[];
+    if(panel.contains(badge)){
+      for(let el=badge;el && el!==panel;el=el.parentElement){
+        group=players.filter(p=>el.contains(p));
+        if(group.length)break;
+      }
+    }
+    if(!group.length || group.length===players.length && players.length>=4)return 'recruit';
+    if(self<0 || players.length!==4){ambiguous=true;continue}
+    if(group.some(p=>Math.floor(players.indexOf(p)/2)===Math.floor(self/2)))return 'recruit';
+  }
+  return ambiguous?null:'other';
+}
+function daily(d,u,rules){
+  const box=d.querySelector('.content > .box')||d;
+  const day=text(box.querySelector('h3 .datetime'))||text(d.querySelector('h3 .datetime'));
+  const venue=text(box.querySelector('h3 .col-stand'))||text(d.querySelector('h3 .col-stand'));
+  const rows=[];
+  for(const a of d.querySelectorAll('a.vs-detail[href*="match_detail"]')){
+    const url=new URL(a.getAttribute('href'),u),ts=url.searchParams.get('ts');
+    if(!ts)continue;
+    const name=text(a.querySelector('p.fz-xs.fw-b'));
+    const mode=rowMode(a,u,rules);
+    rows.push({href:url.href,ts,time:text(a.querySelector('.datetime')),
+      result:a.classList.contains('win')?'win':a.classList.contains('lose')?'lose':null,
+      name:/^\d+WINS$/i.test(name)?'':name,mode:mode.mode,modeConfidence:mode.confidence,
+      partnerType:recruitBadges(a,'p.fz-xs.fw-b').length?'recruit':null});
+  }
+  const pages=[...d.querySelectorAll('.page-send a[href*="daily_detail"]')].map(a=>new URL(a.getAttribute('href'),u).href);
+  return {day,venue,rows,pages};
+}
 async function readDaily(d,u,rules) {
   if(!rules || d===document) return daily(d,u,rules);
   const frame=document.createElement('iframe');
@@ -146,7 +202,8 @@ const timeline=h=>{const d=new DOMParser().parseFromString(h,'text/html'),s=[...
 const parseDetail=(h,d,meta)=>{const names=[...d.querySelectorAll('#panel1 .name')].map(text).filter(Boolean);let i=meta.name?names.indexOf(meta.name):-1;if(i<0)i=0;const imgs=[...d.querySelectorAll('#panel1 img.item-icon-img')].map(img=>img.getAttribute('data-original')||img.getAttribute('src')||''),keys=imgs.map(machineKey),rows=[...d.querySelectorAll('#panel3 li.item')].map(score),self={...(rows[i]||{}),machineKey:keys[i]||null},groups=['team1-1','team1-2','team2-1','team2-2'],selfGroup=groups[i],allyIndex=i<2?(i===0?1:0):(i===2?3:2),allyGroup=groups[allyIndex],enemyGroups=i<2?groups.slice(2):groups.slice(0,2),allEv=timeline(h),ev=allEv.filter(x=>x.g===selfGroup),de=ev.filter(x=>x.t==='point').map(x=>x.a),allyDe=allEv.filter(x=>x.g===allyGroup&&x.t==='point').map(x=>x.a),enemyDe=allEv.filter(x=>enemyGroups.includes(x.g)&&x.t==='point').map(x=>x.a),bu=ev.filter(x=>/^exbst-(f|s|e)$/.test(x.c||'')),rd=ev.filter(x=>x.c==='ex'),fd=de[0]??null,fb=bu[0]?.a??null,held=de.filter(x=>rd.some(y=>y.a<=x&&(y.b==null||x<=y.b+.001))),allyBefore=fd==null?0:allyDe.filter(x=>x<fd).length,lateRoute=fd!=null&&allyBefore>=2,postDeathBurst=fd!=null?bu.some(x=>x.a>fd):false;return{selfName:meta.name||names[i]||null,self,deathsSec:de,allyDeathsSec:allyDe,enemyDeathsSec:enemyDe,machineKeys:keys,selfIndex:i,burst:{count:bu.length,types:bu.map(x=>x.c.slice(-1).toUpperCase()),activationsSec:bu.map(x=>x.a),firstBeforeDeath:fb!=null&&(fd==null||fb<fd),heldDeathCount:held.length},route:{known:true,allyDeathsBeforeFirstSelfDeath:fd==null?null:allyBefore,lateRoute:fd==null?null:lateRoute,postDeathBurst:fd==null?null:postDeathBurst}}};
 try{
 const rules=await chooseRun();if(rules===false)return;
-const known=load(KNOWN_KEY,{}),matches=[],failed=[],matchModePatches=[];let inspected=0,totalCandidates=0;
+const known=load(KNOWN_KEY,{}),partnerCache=load(PARTNER_KEY,{}),matches=[],failed=[],matchModePatches=[];let inspected=0;
+const saveProgress=()=>{save(KNOWN_KEY,known);save(PARTNER_KEY,partnerCache)};
 for(let di=0;di<dayUrls.length;di++){
   const dayUrl=dayUrls[di],root=new URL(dayUrl);root.searchParams.delete('page');setStatus(`日付を確認中… ${di+1}/${dayUrls.length}`,4+26*(di/dayUrls.length));
   const queue=[root.href],seen=new Set(),byId=new Map();let day='',venue='';
@@ -159,32 +216,43 @@ for(let di=0;di<dayUrls.length;di++){
   }
   if(!byId.size)continue;inspected++;
 
-  for(const r of byId.values()){
-    if(r.mode!=='unknown'||r.modeConfidence==='verified-conflict')matchModePatches.push({matchId:String(r.ts),mode:r.mode,modeConfidence:r.modeConfidence||'class-icon'});
-  }
-
   const key=(root.searchParams.get('ts')||day)+'|'+(root.searchParams.get('param')||'')+'|'+venue;
   const done=new Set(known[key]||[]);
   for(const [k,v] of Object.entries(known)){
     if(k.startsWith(key+'|')&&Array.isArray(v))for(const id of v)done.add(String(id));
   }
-  const fresh=[...byId.values()].filter(x=>!done.has(String(x.ts)));totalCandidates+=fresh.length;
-
-  for(let i=0;i<fresh.length;i++){
-    const m=fresh[i],base=30+60*((di+(i+1)/Math.max(1,fresh.length))/dayUrls.length);
-    setStatus(`${day||'日付'}：新規試合 ${i+1}/${fresh.length}　全体 +${matches.length}`,base);
-    try{
-      const[h,d]=await fetchDoc(m.href),detail=parseDetail(h,d,m);
-      matches.push({matchId:String(m.ts),matchTs:Number(m.ts),day,venue,time:m.time,result:m.result,mode:m.mode,modeConfidence:m.modeConfidence,...detail});
-      done.add(String(m.ts))
-    }catch(e){failed.push({ts:m.ts,day,error:String(e.message||e)})}
-    await sleep(110)
+  let i=0;
+  for(const m of byId.values()){
+    const id=String(m.ts),fresh=!done.has(id);
+    let partnerType=m.partnerType || partnerCache[id] || null;
+    let detail=null;
+    i++;
+    if(fresh || (!partnerType && m.mode!=='shuffle')){
+      setStatus(`${day||'日付'}：戦績を確認中 ${i}/${byId.size}　全体 +${matches.length}`,30+60*((di+i/byId.size)/dayUrls.length));
+      try{
+        const [html,d]=await fetchDoc(m.href);
+        if(!isMatchDetail(d))throw new Error('試合詳細を確認できません');
+        if(!partnerType)partnerType=detailPartner(d,m.name);
+        if(fresh && (m.result==='win'||m.result==='lose'))detail=parseDetail(html,d,m);
+      }catch(e){failed.push({ts:id,day,error:String(e.message||e)})}
+      await sleep(110);
+    }
+    if(partnerType)partnerCache[id]=partnerType;
+    const mode=partnerType==='recruit'? 'fixed':m.mode;
+    const modeConfidence=partnerType==='recruit'?'verified-row':m.modeConfidence;
+    const fields={matchId:id,mode,modeConfidence};
+    if(partnerType)fields.partnerType=partnerType;
+    if(mode!=='unknown' || modeConfidence==='verified-conflict' || partnerType)matchModePatches.push(fields);
+    if(detail){
+      matches.push({...fields,matchTs:Number(m.ts),day,venue,time:m.time,result:m.result,...detail});
+      done.add(id);
+    }
   }
   known[key]=[...done].slice(-1800)
 }
 const dedupPatches=[...new Map(matchModePatches.map(p=>[String(p.matchId),p])).values()];
-const wins=matches.filter(x=>x.result==='win').length,payload={schemaVersion:9,source:'GUNDAM VS. MOBILE / EXVS2IB',incremental:true,batch:true,daysInspected:inspected,matchModePatches:dedupPatches,matches},json=JSON.stringify(payload);
+const wins=matches.filter(x=>x.result==='win').length,payload={schemaVersion:11,source:'GUNDAM VS. MOBILE / EXVS2IB',incremental:true,batch:true,daysInspected:inspected,matchModePatches:dedupPatches,matches},json=JSON.stringify(payload);
 let handoff=null;try{const gz=await gzipText(json);if(gz&&gz.length<60000)handoff=APP+'#gz='+gz}catch{}if(!handoff){const enc=encodeText(json);if(enc.length<28000)handoff=APP+'#import='+enc}
-setStatus('同期完了',100);result.innerHTML=`<div style="font-size:28px;font-weight:850">+${matches.length}試合</div><div style="margin-top:7px;color:#b9c4d1">${inspected}日分を確認 ・ ${wins}勝 ${matches.length-wins}敗<br>出撃形式 ${dedupPatches.filter(p=>p.mode!=='unknown').length}試合を判定${failed.length?` ・ 取得失敗 ${failed.length}試合（次回再試行）`:''}</div>`;button('閉じる',false,()=>overlay.remove());button(matches.length||dedupPatches.length?'Viciousへ送る':'Viciousを開く',true,async()=>{if(matches.length||dedupPatches.length){if(handoff){save(KNOWN_KEY,known);location.assign(handoff);return}if(await copy(json)){save(KNOWN_KEY,known);location.assign(APP+'#sync')}else{const ta=document.createElement('textarea');ta.value=json;result.replaceChildren(ta);ta.select();setStatus('JSONをコピーしてViciousの＋から読み込んでください',100)}}else location.assign(APP)})
+setStatus('同期完了',100);result.innerHTML=`<div style="font-size:28px;font-weight:850">+${matches.length}試合</div><div style="margin-top:7px;color:#b9c4d1">${inspected}日分を確認 ・ ${wins}勝 ${matches.length-wins}敗<br>出撃形式 ${dedupPatches.filter(p=>p.mode!=='unknown').length}試合を判定 ・ パートナー急募 ${dedupPatches.filter(p=>p.partnerType==='recruit').length}試合${failed.length?` ・ 取得失敗 ${failed.length}試合（次回再試行）`:''}</div>`;button('閉じる',false,()=>overlay.remove());button(matches.length||dedupPatches.length?'Viciousへ送る':'Viciousを開く',true,async()=>{if(matches.length||dedupPatches.length){if(handoff){saveProgress();location.assign(handoff);return}if(await copy(json)){saveProgress();location.assign(APP+'#sync')}else{const ta=document.createElement('textarea');ta.value=json;result.replaceChildren(ta);ta.select();setStatus('JSONをコピーしてViciousの＋から読み込んでください',100)}}else location.assign(APP)})
 }catch(e){setStatus('エラー',100);result.innerHTML=`<div style="font-size:18px;font-weight:750;color:#ffb7b7">${String(e.message||e)}</div><div style="margin-top:8px;color:#b9c4d1">ページを再読み込みして、もう一度実行してください。</div>`;button('閉じる',true,()=>overlay.remove())}
 })();

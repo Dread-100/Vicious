@@ -1,9 +1,22 @@
-const APP_VERSION = "0.7.0";
+const APP_VERSION = "0.7.1";
 const STORAGE_KEY = "vicious.matches.v2";
 const BACKUP_KEY = "vicious.matches.backup.v2";
 const LEGACY_KEY = "vicious.datasets.v1";
 const MISSION_KEY = "vicious.mission.v2";
 let modeFilter = "all";
+let fixedFilter = "all";
+const fixedLabels = {all:"総合",recruit:"パートナー急募",other:"それ以外"};
+function partnerInfo(raw) {
+  const valid = raw?.partnerType === "recruit" || raw?.partnerType === "other";
+  return {partnerType:valid ? raw.partnerType : null,
+    partnerSource:valid && raw.partnerSource==="manual" ? "manual" : valid ? "sync" : null};
+}
+function mergePartner(current, incoming) {
+  const old=partnerInfo(current), next=partnerInfo(incoming);
+  if(old.partnerSource==="manual" || !next.partnerType) return old;
+  if(old.partnerType==="recruit" && next.partnerSource!=="manual") return old;
+  return next;
+}
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -35,17 +48,24 @@ function preferredMode(current,next){
   return modeEvidence(next.mode,next.modeConfidence);
 }
 
+function modeWithPartner(mode,partner){
+  if(partner.partnerType==="recruit" && mode.modeConfidence!=="manual-match")return modeEvidence("fixed","verified-row");
+  return mode;
+}
+
 function normalizeMatch(m,dataset={}){
   const matchTs=tsFromMatch(m);
   const route=m.route||{};
   const burst=m.burst||{};
-  const evidence=modeEvidence(m.mode,m.modeConfidence);
+  const partner=partnerInfo(m);
+  const evidence=modeWithPartner(modeEvidence(m.mode,m.modeConfidence),partner);
   return {
     matchId:String(m.matchId||(matchTs||`${dataset.day||m.day||""}-${m.time||""}-${Math.random()}`)),
     matchTs,
     day:m.day||dataset.day||null,
     venue:m.venue||dataset.venue||null,
     ...evidence,
+    ...partner,
     time:m.time||null,
     result:m.result||null,
     selfName:(m.selfName&&!/^\d+WINS$/i.test(m.selfName))?m.selfName:null,
@@ -110,9 +130,11 @@ function mergePayload(obj){
   for(const raw of incoming.filter(Boolean)){
     const n=normalizeMatch(raw,obj),k=String(n.matchId),old=map.get(k);
     if(!old){map.set(k,n);added++;continue}
+    const partner=mergePartner(old,n);
     const merged={...old,...n,
       day:n.day||old.day,venue:n.venue||old.venue,
-      ...preferredMode(old,n),
+      ...modeWithPartner(preferredMode(old,n),partner),
+      ...partner,
       self:{...(old.self||{}),...(n.self||{})},
       burst:{...(old.burst||{}),...(n.burst||{})},
       route:{...(old.route||{}),...(n.route||{})},
@@ -126,8 +148,11 @@ function mergePayload(obj){
     const id=String(p.matchId||""),old=map.get(id);
     if(!old)continue;
     const conflict=p.modeConfidence==="verified-conflict"&&old.modeConfidence!=="manual-match";
-    const next=conflict?modeEvidence(null,null):preferredMode(old,modeEvidence(p.mode,p.modeConfidence));
-    if(old.mode!==next.mode||old.modeConfidence!==next.modeConfidence){map.set(id,{...old,...next});patched++}
+    const partner=mergePartner(old,p);
+    const next=modeWithPartner(conflict?modeEvidence(null,null):preferredMode(old,modeEvidence(p.mode,p.modeConfidence)),partner);
+    if(old.mode!==next.mode || old.modeConfidence!==next.modeConfidence || old.partnerType!==partner.partnerType || old.partnerSource!==partner.partnerSource){
+      map.set(id,{...old,...next,...partner});patched++;
+    }
   }
   if(added||updated||patched)saveMatches([...map.values()]);
   if(coach) Coach.mergeBackup(coach);
@@ -142,9 +167,13 @@ function importDataset(raw){
   }
   return mergePayload(obj);
 }
-function exportBackup(){return JSON.stringify({schemaVersion:10,coach:Coach.load(),exportType:"vicious-backup",exportedAt:new Date().toISOString(),matches:allMatches()})}
+function exportBackup(){return JSON.stringify({schemaVersion:11,coach:Coach.load(),exportType:"vicious-backup",exportedAt:new Date().toISOString(),matches:allMatches()})}
 
-function visibleMatches(){const ms=allMatches();return modeFilter==="all"?ms:ms.filter(m=>m.mode===modeFilter)}
+function inScope(m,mode="all",kind="all"){
+  if(mode==="all") return true;
+  return m.mode===mode && (mode!=="fixed" || kind==="all" || m.partnerType===kind);
+}
+function visibleMatches(){return allMatches().filter(m=>inScope(m,modeFilter,fixedFilter))}
 function splitRecent(ms,n=20){return ms.length<=n?{recent:ms,older:[]}:{recent:ms.slice(-n),older:ms.slice(0,-n)}}
 function isNormalEligible(m){return m.route?.known===true&&m.deathsSec.length>0&&m.route.lateRoute===false&&typeof m.burst.firstBeforeDeath==="boolean"}
 function isLateEligible(m){return m.route?.known===true&&m.deathsSec.length>0&&m.route.lateRoute===true&&typeof m.route.postDeathBurst==="boolean"}
@@ -182,7 +211,7 @@ function escapeMission(s){return String(s??"").replace(/[&<>]/g,ch=>({"&":"&amp;
 function renderMission(ms){
   const box=$("#missionBody"),badge=$("#missionStatus"),active=loadMission();
   if(active){
-    const scoped=allMatches().filter(m=>!active.mode||active.mode==="all"||m.mode===active.mode);
+    const scoped=allMatches().filter(m=>inScope(m,active.mode,active.fixedFilter));
     const cand=missionCandidates(scoped).find(x=>x.id===active.id);
     const after=cand?scoped.filter(m=>m.matchTs!=null&&m.matchTs>active.baselineTs&&cand.eval(m)!=null).slice(0,10):[];
     const ach=after.filter(m=>cand.eval(m)).length,complete=after.length>=10;
@@ -193,7 +222,7 @@ function renderMission(ms){
   const c=ms.length?missionCandidates(ms)[0]:null;badge.textContent="候補";
   if(!c){box.innerHTML='<p class="muted">分析できる戦績がまだありません。</p>';return}
   box.innerHTML=`<div class="mission-main"><h3>${c.title}</h3><p>${c.desc}</p><div class="mission-actions"><button class="primary" id="startMission">このミッションに挑戦</button></div></div>`;
-  $("#startMission").onclick=()=>{saveMission({id:c.id,mode:modeFilter,title:c.title,desc:c.desc,target:c.target,baselineTs:Math.max(0,...ms.map(m=>m.matchTs||0)),startedAt:new Date().toISOString()});renderAll()};
+  $("#startMission").onclick=()=>{saveMission({id:c.id,mode:modeFilter,fixedFilter:modeFilter==="fixed"?fixedFilter:"all",title:c.title,desc:c.desc,target:c.target,baselineTs:Math.max(0,...ms.map(m=>m.matchTs||0)),startedAt:new Date().toISOString()});renderAll()};
 }
 function renderCompare(ms){
   const w=stats(ms.filter(m=>m.result==="win")),l=stats(ms.filter(m=>m.result==="lose"));
@@ -224,16 +253,27 @@ function renderMatchup(ms){
 function modeCounts(ms){return {all:ms.length,shuffle:ms.filter(m=>m.mode==="shuffle").length,fixed:ms.filter(m=>m.mode==="fixed").length,unknown:ms.filter(m=>m.mode==="unknown").length}}
 function renderModeStrip(){
   const all=allMatches(),c=modeCounts(all);for(const k of Object.keys(c)){const e=$("#count-"+k);if(e)e.textContent=c[k]}
-  $$(".mode-chip").forEach(b=>b.classList.toggle("active",b.dataset.mode===modeFilter));
+  $$("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===modeFilter));
+  const fixed=all.filter(m=>m.mode==="fixed");
+  $("#fixedBreakdown").hidden=modeFilter!=="fixed";
+  for(const b of $$("[data-fixed-filter]")){
+    const kind=b.dataset.fixedFilter;
+    b.querySelector("span").textContent=kind==="all"?fixed.length:fixed.filter(m=>m.partnerType===kind).length;
+    const active=kind===fixedFilter;b.setAttribute("aria-pressed",String(active));b.classList.toggle("active",active);
+  }
+  const pending=fixed.filter(m=>!m.partnerType).length;
+  $("#fixedPending").textContent=pending?"総合には内訳未確認の"+pending+"戦を含みます。対象日を再同期すると内訳を確認できます。":"";
+  $("#fixedPending").hidden=!pending;
   $("#unknownNoticeTitle").textContent=c.unknown?("出撃形式が未判定の試合　"+c.unknown+"戦"):"試合ごとの出撃形式";
 }
 function periodLabel(ms){
-  if(!ms.length)return "—";const days=[...new Set(ms.map(m=>m.day).filter(Boolean))];const mode=modeFilter==="all"?"全モード":modeFilter==="shuffle"?"シャッフル":modeFilter==="fixed"?"固定":"未判定";
+  if(!ms.length)return "—";const days=[...new Set(ms.map(m=>m.day).filter(Boolean))];const mode=modeFilter==="all"?"全モード":modeFilter==="shuffle"?"シャッフル":modeFilter==="fixed"?"固定・"+fixedLabels[fixedFilter]:"未判定";
   if(days.length===1)return `${days[0]} ・ ${mode}`;return `${days[0]||"開始"} 〜 ${days.at(-1)||"現在"} ・ ${mode}`;
 }
 function renderAll(){
   renderModeStrip();const all=allMatches(),ms=visibleMatches(),empty=all.length===0;
   const home=($(".nav.active")?.dataset.tab||"dashboard")==="dashboard";
+  $("#statsFilters").hidden=empty&&!home;
   $("#coachCard").classList.toggle("hidden",!home);if(home)Coach.render();
   $("#emptyState").classList.toggle("hidden",!empty||!home);if(empty){$("#dashboard").classList.add("hidden");return}
   const tab=$(".nav.active")?.dataset.tab||"dashboard";$("#dashboard").classList.toggle("hidden",tab!=="dashboard");
@@ -244,7 +284,8 @@ function renderAll(){
 function switchTab(tab){$$(".nav").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dashboard").classList.toggle("hidden",tab!=="dashboard");["play","burst","matchup","time"].forEach(x=>$("#panel-"+x).classList.toggle("hidden",tab!==x));renderAll()}
 
 $$(".nav").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
-$$(".mode-chip").forEach(b=>b.onclick=()=>{modeFilter=b.dataset.mode;renderAll()});
+$$("[data-mode]").forEach(b=>b.onclick=()=>{modeFilter=b.dataset.mode;fixedFilter="all";renderAll()});
+$$("[data-fixed-filter]").forEach(b=>b.onclick=()=>{fixedFilter=b.dataset.fixedFilter;renderAll()});
 function setupModeEditor(){
   const dialog=$("#modeDialog"), filter=$("#editModeFilter"), date=$("#editModeDay"), list=$("#editModeList");
   let page=0;const pageSize=25;
@@ -255,16 +296,31 @@ function setupModeEditor(){
     for(const m of ms.slice(page*pageSize,(page+1)*pageSize)){
       const row=document.createElement("div");row.className="mode-row";
       const title=document.createElement("strong");title.textContent=[m.day||"日付不明",m.time||"",m.result==="win"?"勝ち":m.result==="lose"?"負け":"",m.venue||""].filter(Boolean).join("　");
-      const meta=document.createElement("small");meta.textContent="試合 "+m.matchId+" ・ "+(m.modeConfidence==="manual-match"?"手動":m.modeConfidence==="verified-row"?"試合行で確認":"要確認");
+      const meta=document.createElement("small");meta.textContent="試合 "+m.matchId+" ・ "+(m.modeConfidence==="manual-match"?"手動":m.modeConfidence==="verified-row"?"同期で確認":"要確認");
       const select=document.createElement("select");select.setAttribute("aria-label","試合 "+m.matchId+" の出撃形式");
       for(const [value,name] of Object.entries(modeLabels)){const o=document.createElement("option");o.value=value;o.textContent=name;select.append(o)}
       select.value=m.mode;select.onchange=()=>{
         const mode=select.value,all=allMatches();
         const index=all.findIndex(r=>r.matchId===m.matchId);if(index<0)return;
-        all[index]={...all[index],mode,modeConfidence:mode==="unknown"?null:"manual-match"};
+        all[index]={...all[index],...(mode==="fixed"?{}:partnerInfo(null)),mode,modeConfidence:mode==="unknown"?null:"manual-match"};
         try{saveMatches(all);draw();renderAll();$("#modeMessage").textContent="試合 "+m.matchId+" を"+modeLabels[mode]+"にしました。"}catch(e){select.value=m.mode;$("#modeMessage").textContent="保存できませんでした。"+e.message}
       };
-      row.append(title,meta,select);list.append(row);
+      row.append(title,meta,select);
+      if(m.mode==="fixed"){
+        const kind=document.createElement("select");
+        kind.className="partner-select";kind.setAttribute("aria-label","試合 "+m.matchId+" の固定内訳");
+        for(const [value,name] of [["","内訳未確認"],["recruit",fixedLabels.recruit],["other",fixedLabels.other]])kind.add(new Option(name,value));
+        kind.value=m.partnerType||"";
+        kind.onchange=()=>{
+          const all=allMatches(),target=all.find(item=>item.matchId===m.matchId);
+          if(!target || target.mode!=="fixed")return;
+          Object.assign(target,partnerInfo({partnerType:kind.value,partnerSource:"manual"}));
+          try{saveMatches(all);draw();renderAll();$("#modeMessage").textContent="固定の内訳を保存しました。";}
+          catch(err){kind.value=m.partnerType||"";$("#modeMessage").textContent="保存できませんでした。"+err.message}
+        };
+        row.append(kind);
+      }
+      list.append(row);
     }
     $("#modePage").textContent=ms.length?ms.length+"戦 ・ "+(page+1)+"/"+pages:"該当する試合はありません";
     $("#modePrev").disabled=page===0;$("#modeNext").disabled=page+1>=pages;
@@ -301,13 +357,13 @@ async function checkUpdate(){
 $("#updateBtn").onclick=async()=>{try{if("serviceWorker" in navigator){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.update()))}}catch{}location.replace(location.pathname+`?v=${Date.now()}`)};
 
 migrateLegacy(false);
-if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=0.7.0").then(r=>r.update()).catch(()=>{});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=0.7.1").then(r=>r.update()).catch(()=>{});
 switchTab("dashboard");
 handleHandoff();
 checkUpdate();
 $("#copyBookmark").onclick=async()=>{
   try{
-    const response=await fetch("./vicious_bookmarklet.txt?v=0.7.0");
+    const response=await fetch("./vicious_bookmarklet.txt?v=0.7.1");
     if(!response.ok)throw Error("同期URLの取得に失敗しました");
     const src=(await response.text()).trim();
     if(!src.startsWith("javascript:"))throw Error("同期URLを読み込めませんでした");
