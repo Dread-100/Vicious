@@ -13,12 +13,14 @@ const dayLinksFrom=(d,u)=>{const out=new Map();for(const a of d.querySelectorAll
 let dayUrls=[];
 if(location.pathname.includes('/results/classmatch/fight/daily_detail')){const x=new URL(location.href);x.searchParams.delete('page');dayUrls=[x.href]}else dayUrls=dayLinksFrom(document,location.href);
 if(!dayUrls.length){alert('各日付を選ぶ戦績画面、または日別戦績一覧でVicious同期を実行してください。');return}
-const overlay=document.createElement('div');overlay.id='vicious-sync-overlay';overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(7,10,15,.97);color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:22px;box-sizing:border-box;overflow:auto';overlay.innerHTML=`<div style="max-width:560px;margin:7vh auto 0"><div style="font-size:12px;letter-spacing:.16em;color:#8ea0b5">VICIOUS SYNC v0.7.1</div><div style="font-size:28px;font-weight:850;margin:5px 0 12px">まとめて同期</div><div id="vs-status" style="font-size:15px;line-height:1.65;color:#d7dee8">準備中…</div><div style="height:9px;background:#202733;border-radius:99px;overflow:hidden;margin-top:18px"><div id="vs-bar" style="height:100%;width:2%;background:#fff;transition:width .18s"></div></div><div id="vs-result" style="margin-top:22px"></div><div id="vs-actions" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px"></div></div>`;document.body.appendChild(overlay);
+const overlay=document.createElement('div');overlay.id='vicious-sync-overlay';overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(7,10,15,.97);color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:22px;box-sizing:border-box;overflow:auto';overlay.innerHTML=`<div style="max-width:560px;margin:7vh auto 0"><div style="font-size:12px;letter-spacing:.16em;color:#8ea0b5">VICIOUS SYNC v0.7.2</div><div style="font-size:28px;font-weight:850;margin:5px 0 12px">まとめて同期</div><div id="vs-status" style="font-size:15px;line-height:1.65;color:#d7dee8">準備中…</div><div style="height:9px;background:#202733;border-radius:99px;overflow:hidden;margin-top:18px"><div id="vs-bar" style="height:100%;width:2%;background:#fff;transition:width .18s"></div></div><div id="vs-result" style="margin-top:22px"></div><div id="vs-actions" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px"></div></div>`;document.body.appendChild(overlay);
 const status=overlay.querySelector('#vs-status'),bar=overlay.querySelector('#vs-bar'),result=overlay.querySelector('#vs-result'),actions=overlay.querySelector('#vs-actions');
 const setStatus=(s,p)=>{status.textContent=s;if(p!=null)bar.style.width=Math.max(2,Math.min(100,p))+'%'};
 const button=(label,primary,fn)=>{const b=document.createElement('button');b.textContent=label;b.style.cssText=`flex:1;padding:14px 12px;border-radius:12px;border:${primary?'0':'1px solid #536070'};font-size:16px;font-weight:750;background:${primary?'#fff':'transparent'};color:${primary?'#0a0e14':'#fff'}`;b.onclick=fn;actions.appendChild(b);return b};
 const fetchDoc=async u=>{const r=await fetch(u,{credentials:'include',cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const h=await r.text(),d=new DOMParser().parseFromString(h,'text/html');if(/login/i.test(r.url))throw new Error('ログイン状態を確認してください');return[h,d]};
-const PARTNER_KEY = 'vicious.bookmarklet.partner.v1';
+const PARTNER_KEY = 'vicious.bookmarklet.partner.v2';
+const BADGE_KEY = 'vicious.bookmarklet.recruit-image.v1';
+let badgeRef=load(BADGE_KEY,null);
 const CAL_KEY = 'vicious.mode-icons.v1';
 const labels = {shuffle:'シャッフル',fixed:'固定'};
 const emptyMode = () => ({mode:'unknown',confidence:'unverified'});
@@ -84,13 +86,18 @@ function chooseSample(mode){
     overlay.hidden=true;overlay.style.display='none';
     const banner=document.createElement('div');
     banner.style.cssText='position:fixed;bottom:0;left:0;right:0;z-index:2147483647;background:#10212b;color:white;padding:14px;font:15px/1.5 sans-serif';
-    banner.append(document.createTextNode(labels[mode]+'の試合で、クラス横の人マーク本体をタップ（'+(mode==='fixed'?'2人。分かれていれば左側':'1人')+'） '));
+    banner.append(document.createTextNode(mode==='badge'?'左チームの名前の下にある「パートナー急募」の画像をタップ ':labels[mode]+'の試合で、クラス横の人マーク本体をタップ（'+(mode==='fixed'?'2人。分かれていれば左側':'1人')+'） '));
     const cancel=document.createElement('button');cancel.textContent='中止';banner.append(cancel);document.body.append(banner);
     function finish(value){document.removeEventListener('click',choose,true);banner.remove();overlay.hidden=false;overlay.style.display='block';resolve(value)}
     function choose(e){
       if(banner.contains(e.target)){if(e.target===cancel)finish(null);return}
       const row=e.target.closest('a.vs-detail[href*="match_detail"]');if(!row)return;
       e.preventDefault();e.stopImmediatePropagation();
+      if(mode==='badge'){
+        const asset=[e.target,...e.target.querySelectorAll('img,svg use')].map(imageRef).find(Boolean);
+        if(!asset){finish(null);return}
+        finish(asset);return;
+      }
       const element=e.target.closest('svg')||e.target, selected=markerPath(row,element);
       if(!selected){alert('クラスの横にある人マークを直接タップしてください。');return}
       
@@ -116,6 +123,11 @@ async function chooseRun(){
       if(!two){status.textContent='1人マークを保存しました。固定がある日別一覧で「2人目を登録」を選べます。';return}
       finishPair(one,two);
     });
+    if(onDay)button('急募の画像を登録',false,async()=>{
+      const ref=await chooseSample('badge');
+      if(!ref){status.textContent='文字のラベルは自動で読み取ります。画像の場合はラベル本体をタップしてください。';return}
+      badgeRef=ref;save(BADGE_KEY,ref);status.textContent='急募の画像を登録しました。「同期を始める」で反映します。';
+    });
     function finishPair(one,two){
       if(!two || one.id===two.id || one.sig===two.sig){status.textContent='異なる2試合で人マークを区別できませんでした。試合別に手動修正できます。';return}
       current.pair={paths:{shuffle:one.path,fixed:two.path},shuffle:one.sig,fixed:two.sig};delete current.one;save(CAL_KEY,current);
@@ -126,43 +138,100 @@ async function chooseRun(){
     if(current.pair)button('登録解除',false,()=>{delete current.pair;delete current.one;save(CAL_KEY,current);start(null)});
   });
 }
-// The official label belongs to one match. Player names and navigation can contain the same text.
-function recruitBadges(root, ignore) {
-  const isLabel=value=>/^(?:出撃形式[:：]?)?[【(［〔「]?パートナー急募[】)］〕」]?(?:で出撃|出撃)?$/.test(
-    (value||'').normalize('NFKC').replace(/\s+/g,''));
-  const ignored='nav,footer,script,style,template,noscript,[role="navigation"],.name,.player-name,'+ignore;
-  const badges=[];
-  for(const el of [root,...root.querySelectorAll('*')]){
-    if(el.closest(ignored))continue;
-    if(['alt','title','aria-label'].some(key=>isLabel(el.getAttribute(key)))){badges.push(el);continue}
-    if(!el.querySelector(ignored) && ([...el.childNodes].some(n=>n.nodeType===3 && isLabel(n.nodeValue)) ||
-        (el.childElementCount<=3 && isLabel(el.textContent)))) badges.push(el);
+const isRecruitLabel=value=>/^(?:出撃形式:?)?[【(\[〔「]?パートナー急募[】)\]〕」]?(?:で出撃|出撃)?$/.test(
+  (value||'').normalize('NFKC').replace(/\s+/g,''));
+const nameSelector='.name,.player-name,p.fz-xs.fw-b';
+function rangeRect(node){
+  const range=node.ownerDocument.createRange();
+  if(node.nodeType===3)range.selectNode(node);
+  else range.selectNodeContents(node);
+  return range.getBoundingClientRect();
+}
+function sideOf(rect,mid){
+  if(!rect.width || !rect.height)return null;
+  if(rect.right<=mid)return 'own';
+  if(rect.left>=mid)return 'opponent';
+  return null;
+}
+function imageRef(el){
+  if(el.matches('img'))return el.getAttribute('data-original')||el.getAttribute('src');
+  if(el.matches('svg use'))return el.getAttribute('href')||el.getAttribute('xlink:href');
+  const css=el.ownerDocument.defaultView?.getComputedStyle(el);
+  return css?.backgroundImage?.includes('url(')?css.backgroundImage+' '+css.backgroundPosition:null;
+}
+function listPartner(row,ref){
+  const bounds=row.getBoundingClientRect(),mid=bounds.left+bounds.width/2;
+  if(!bounds.width || !bounds.height)return null;
+  const walkers=row.ownerDocument.createTreeWalker(row,NodeFilter.SHOW_TEXT);
+  const names={own:[],opponent:[]}, badges=[];
+  for(let n=walkers.nextNode();n;n=walkers.nextNode()){
+    const value=n.nodeValue.trim(),el=n.parentElement;
+    if(!value || el.closest('script,style,[hidden]'))continue;
+    const rect=rangeRect(n),side=sideOf(rect,mid);
+    if(isRecruitLabel(value)){
+      if(!el.matches(nameSelector))badges.push(rect);
+    }else if(side && rect.top>=bounds.top+bounds.height*.49 && !/^(?:[0-9]+\s*WINS?|WIN|LOSE|VS|クラス|\d+:\d+)$/i.test(value)){
+      // Use the visible names to locate the two columns, including names separated with <br>.
+      let insideLabel=false;
+      for(let parent=el;parent && parent!==row && !insideLabel;parent=parent.parentElement)insideLabel=isRecruitLabel(parent.textContent);
+      if(!insideLabel)names[side].push(rect);
+    }
   }
-  return badges;
+  const unknownImages=[];
+  for(const el of row.querySelectorAll('*')){
+    if(el.closest('[hidden]') || el.matches(nameSelector))continue;
+    if(el.childElementCount && isRecruitLabel(el.textContent) && !el.querySelector(nameSelector)){
+      badges.push(rangeRect(el));
+    }
+    const rect=el.getBoundingClientRect();
+    if(!rect.width || !rect.height)continue;
+    const labelled=['alt','aria-label','title'].some(k=>isRecruitLabel(el.getAttribute(k)));
+    if(labelled)badges.push(rect);
+    else if(!el.childElementCount && rect.top>bounds.top+bounds.height*.5){
+      const view=el.ownerDocument.defaultView;
+      const labelInCSS=['::before','::after'].some(p=>isRecruitLabel(view.getComputedStyle(el,p).content.replace(/^["']|["']$/g,'')));
+      if(labelInCSS){badges.push(rect);continue}
+      const asset=imageRef(el);
+      if(asset && ref && asset===ref)badges.push(rect);
+      else if(asset && !el.textContent.trim())unknownImages.push(rect);
+    }
+  }
+  if(!names.own.length || !names.opponent.length)return null;
+  // A teammate may have the literal badge text as their nickname. The badge is on the line below both names.
+  function nameLines(rects){
+    const ordered=rects.sort((a,b)=>a.top-b.top),first=ordered[0];
+    const second=ordered.find(r=>r.top>=first.top+first.height*.65);
+    return second ? [first,second] : [first];
+  }
+  const own=nameLines(names.own),opponent=nameLines(names.opponent);
+  const bottom=own.length===2 ? own[1].bottom : own[0].bottom+(opponent.at(-1).top-opponent[0].top);
+  const belowName=r=>r.height>0 && r.top>=bottom-2;
+  if(badges.some(r=>sideOf(r,mid)==='own' && belowName(r)))return 'recruit';
+  if(badges.some(r=>r.width && !sideOf(r,mid) && r.top>=own[0].top))return null;
+  if(unknownImages.some(r=>sideOf(r,mid)==='own' && belowName(r)))return null;
+  return 'other';
 }
 function isMatchDetail(d){
   return !!(d.querySelector('#panel1 .name,#panel1 img.item-icon-img') && d.querySelector('#panel3 li.item'));
 }
-function detailPartner(d, name) {
-  const panel=d.querySelector('#panel1');
-  const players=[...panel.querySelectorAll('.name')];
-  const self=name?players.findIndex(el=>text(el)===name):-1;
-  let ambiguous=false;
-  // Find the smallest player/team container owning a badge. A banner outside these containers describes the match.
-  const root=panel.closest('main,.content')||d.body;
-  for(const badge of recruitBadges(root,'a[href],body > header,#panel3,.menu,#menu,.breadcrumb,#vicious-sync-overlay')){
-    let group=[];
-    if(panel.contains(badge)){
-      for(let el=badge;el && el!==panel;el=el.parentElement){
-        group=players.filter(p=>el.contains(p));
-        if(group.length)break;
-      }
+function detailPartner(d,name){
+  const panel=d.querySelector('#panel1'),players=[...panel.querySelectorAll('.name')];
+  if(players.length!==4 || !name)return null;
+  const self=players.findIndex(p=>text(p)===name);
+  if(self<0 || players.filter(p=>text(p)===name).length!==1)return null;
+  let opponent=false;
+  for(const el of panel.querySelectorAll('*')){
+    if(el.closest('.name,.player-name,a[href]') || el.querySelector('.name,.player-name'))continue;
+    if(![el.textContent,el.getAttribute('alt'),el.getAttribute('title'),el.getAttribute('aria-label')].some(isRecruitLabel))continue;
+    for(let group=el.parentElement;group && group!==panel;group=group.parentElement){
+      const owners=players.map((p,i)=>group.contains(p)?Math.floor(i/2):null).filter(i=>i!==null);
+      if(!owners.length)continue;
+      if(owners.every(i=>i===Math.floor(self/2)))return 'recruit';
+      if(owners.every(i=>i!==Math.floor(self/2)))opponent=true;
+      break;
     }
-    if(!group.length || group.length===players.length && players.length>=4)return 'recruit';
-    if(self<0 || players.length!==4){ambiguous=true;continue}
-    if(group.some(p=>Math.floor(players.indexOf(p)/2)===Math.floor(self/2)))return 'recruit';
   }
-  return ambiguous?null:'other';
+  return opponent?'other':null;
 }
 function daily(d,u,rules){
   const box=d.querySelector('.content > .box')||d;
@@ -177,13 +246,13 @@ function daily(d,u,rules){
     rows.push({href:url.href,ts,time:text(a.querySelector('.datetime')),
       result:a.classList.contains('win')?'win':a.classList.contains('lose')?'lose':null,
       name:/^\d+WINS$/i.test(name)?'':name,mode:mode.mode,modeConfidence:mode.confidence,
-      partnerType:recruitBadges(a,'p.fz-xs.fw-b').length?'recruit':null});
+      partnerType:listPartner(a,badgeRef)});
   }
   const pages=[...d.querySelectorAll('.page-send a[href*="daily_detail"]')].map(a=>new URL(a.getAttribute('href'),u).href);
   return {day,venue,rows,pages};
 }
 async function readDaily(d,u,rules) {
-  if(!rules || d===document) return daily(d,u,rules);
+  if(d===document) return daily(d,u,rules);
   const frame=document.createElement('iframe');
   frame.setAttribute('sandbox','allow-same-origin');
   frame.setAttribute('aria-hidden','true');
@@ -240,9 +309,8 @@ for(let di=0;di<dayUrls.length;di++){
     if(partnerType)partnerCache[id]=partnerType;
     const mode=partnerType==='recruit'? 'fixed':m.mode;
     const modeConfidence=partnerType==='recruit'?'verified-row':m.modeConfidence;
-    const fields={matchId:id,mode,modeConfidence};
-    if(partnerType)fields.partnerType=partnerType;
-    if(mode!=='unknown' || modeConfidence==='verified-conflict' || partnerType)matchModePatches.push(fields);
+    const fields={matchId:id,mode,modeConfidence,partnerType,partnerSource:'team-check'};
+    matchModePatches.push(fields);
     if(detail){
       matches.push({...fields,matchTs:Number(m.ts),day,venue,time:m.time,result:m.result,...detail});
       done.add(id);
@@ -251,7 +319,7 @@ for(let di=0;di<dayUrls.length;di++){
   known[key]=[...done].slice(-1800)
 }
 const dedupPatches=[...new Map(matchModePatches.map(p=>[String(p.matchId),p])).values()];
-const wins=matches.filter(x=>x.result==='win').length,payload={schemaVersion:11,source:'GUNDAM VS. MOBILE / EXVS2IB',incremental:true,batch:true,daysInspected:inspected,matchModePatches:dedupPatches,matches},json=JSON.stringify(payload);
+const wins=matches.filter(x=>x.result==='win').length,payload={schemaVersion:12,source:'GUNDAM VS. MOBILE / EXVS2IB',incremental:true,batch:true,daysInspected:inspected,matchModePatches:dedupPatches,matches},json=JSON.stringify(payload);
 let handoff=null;try{const gz=await gzipText(json);if(gz&&gz.length<60000)handoff=APP+'#gz='+gz}catch{}if(!handoff){const enc=encodeText(json);if(enc.length<28000)handoff=APP+'#import='+enc}
 setStatus('同期完了',100);result.innerHTML=`<div style="font-size:28px;font-weight:850">+${matches.length}試合</div><div style="margin-top:7px;color:#b9c4d1">${inspected}日分を確認 ・ ${wins}勝 ${matches.length-wins}敗<br>出撃形式 ${dedupPatches.filter(p=>p.mode!=='unknown').length}試合を判定 ・ パートナー急募 ${dedupPatches.filter(p=>p.partnerType==='recruit').length}試合${failed.length?` ・ 取得失敗 ${failed.length}試合（次回再試行）`:''}</div>`;button('閉じる',false,()=>overlay.remove());button(matches.length||dedupPatches.length?'Viciousへ送る':'Viciousを開く',true,async()=>{if(matches.length||dedupPatches.length){if(handoff){saveProgress();location.assign(handoff);return}if(await copy(json)){saveProgress();location.assign(APP+'#sync')}else{const ta=document.createElement('textarea');ta.value=json;result.replaceChildren(ta);ta.select();setStatus('JSONをコピーしてViciousの＋から読み込んでください',100)}}else location.assign(APP)})
 }catch(e){setStatus('エラー',100);result.innerHTML=`<div style="font-size:18px;font-weight:750;color:#ffb7b7">${String(e.message||e)}</div><div style="margin-top:8px;color:#b9c4d1">ページを再読み込みして、もう一度実行してください。</div>`;button('閉じる',true,()=>overlay.remove())}

@@ -6,16 +6,16 @@
   <meta name="theme-color" content="#0b1014">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Vicious</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.7.1">
+  <link rel="manifest" href="./manifest.webmanifest?v=0.7.2">
   <link rel="apple-touch-icon" href="./icon-180.png">
-  <link rel="stylesheet" href="./styles.css?v=0.7.1">
+  <link rel="stylesheet" href="./styles.css?v=0.7.2">
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div>
         <div class="eyebrow">EXVS2IB PERFORMANCE LAB</div>
-        <div class="title-row"><h1>Vicious</h1><span id="versionBadge" class="version-badge">v0.7.1</span></div>
+        <div class="title-row"><h1>Vicious</h1><span id="versionBadge" class="version-badge">v0.7.2</span></div>
       </div>
       <button id="importOpen" class="icon-btn" aria-label="データを同期">＋</button>
     </header>
@@ -126,7 +126,7 @@
       </div>
       <p class="muted">同期JSONを読み込めます。全データのコピーには戦績・自作課題・振り返りが含まれます。</p>
       <button type="button" id="copyBookmark" class="secondary">同期ブックマークのURLをコピー</button>
-      <p class="muted">Safariの同期ブックマークのURLに貼り付けてください。日別一覧で初回にクラス横の1人・2人のマークを登録できます。</p>
+      <p class="muted">Safariの同期ブックマークのURLに貼り付けてください。日別一覧でクラス横の1人・2人のマークを初回に登録すると、その日から試合ごとに判定します。固定の急募は左チームの名前の下にあるラベルで判定します。</p>
       <textarea id="jsonInput" placeholder='{"schemaVersion":7,...}'></textarea>
       <div class="dialog-actions">
         <button type="button" id="pasteBtn" class="secondary">貼り付け</button>
@@ -140,7 +140,7 @@
     </form>
   </dialog>
 
-  <script src="./coach.js?v=0.7.1"></script>
-  <script src="./app.js?v=0.7.1"></script>
+  <script src="./coach.js?v=0.7.2"></script>
+  <script src="./app.js?v=0.7.2"></script>
 </body>
 </html>

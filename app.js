@@ -1,4 +1,4 @@
-const APP_VERSION = "0.7.1";
+const APP_VERSION = "0.7.2";
 const STORAGE_KEY = "vicious.matches.v2";
 const BACKUP_KEY = "vicious.matches.backup.v2";
 const LEGACY_KEY = "vicious.datasets.v1";
@@ -8,13 +8,15 @@ let fixedFilter = "all";
 const fixedLabels = {all:"総合",recruit:"パートナー急募",other:"それ以外"};
 function partnerInfo(raw) {
   const valid = raw?.partnerType === "recruit" || raw?.partnerType === "other";
+  const source=raw?.partnerSource;
   return {partnerType:valid ? raw.partnerType : null,
-    partnerSource:valid && raw.partnerSource==="manual" ? "manual" : valid ? "sync" : null};
+    partnerSource:source==="team-check" ? source : valid ? (source==="manual" ? source : "sync") : null};
 }
-function mergePartner(current, incoming) {
+function mergePartner(current,incoming){
   const old=partnerInfo(current), next=partnerInfo(incoming);
-  if(old.partnerSource==="manual" || !next.partnerType) return old;
-  if(old.partnerType==="recruit" && next.partnerSource!=="manual") return old;
+  if(old.partnerSource==="manual" || next.partnerSource==="manual")return old.partnerSource==="manual"?old:next;
+  if(next.partnerSource==="team-check")return next.partnerType || old.partnerSource!=="team-check"?next:old;
+  if(old.partnerSource==="team-check" || old.partnerType==="recruit" || !next.partnerType)return old;
   return next;
 }
 
@@ -51,6 +53,18 @@ function preferredMode(current,next){
 function modeWithPartner(mode,partner){
   if(partner.partnerType==="recruit" && mode.modeConfidence!=="manual-match")return modeEvidence("fixed","verified-row");
   return mode;
+}
+
+function mergedMode(old,incoming,partner){
+  if(old.modeConfidence==="manual-match")return modeEvidence(old.mode,old.modeConfidence);
+  const next=modeEvidence(incoming.mode,incoming.modeConfidence);
+  if(incoming.modeConfidence==="manual-match")return next;
+  if(old.partnerSource==="team-check" && incoming.partnerSource!=="team-check" && incoming.partnerType==="recruit" && partner.partnerType!=="recruit"){
+    return modeEvidence(old.mode,old.modeConfidence);
+  }
+  const replacingLegacy=old.partnerType==="recruit" && old.partnerSource==="sync" && partner.partnerSource==="team-check" && partner.partnerType!=="recruit";
+  const mode=replacingLegacy || incoming.modeConfidence==="verified-conflict" ? next : preferredMode(old,next);
+  return modeWithPartner(mode,partner);
 }
 
 function normalizeMatch(m,dataset={}){
@@ -133,7 +147,7 @@ function mergePayload(obj){
     const partner=mergePartner(old,n);
     const merged={...old,...n,
       day:n.day||old.day,venue:n.venue||old.venue,
-      ...modeWithPartner(preferredMode(old,n),partner),
+      ...mergedMode(old,n,partner),
       ...partner,
       self:{...(old.self||{}),...(n.self||{})},
       burst:{...(old.burst||{}),...(n.burst||{})},
@@ -147,9 +161,8 @@ function mergePayload(obj){
   for(const p of matchPatches.filter(Boolean)){
     const id=String(p.matchId||""),old=map.get(id);
     if(!old)continue;
-    const conflict=p.modeConfidence==="verified-conflict"&&old.modeConfidence!=="manual-match";
     const partner=mergePartner(old,p);
-    const next=modeWithPartner(conflict?modeEvidence(null,null):preferredMode(old,modeEvidence(p.mode,p.modeConfidence)),partner);
+    const next=mergedMode(old,p,partner);
     if(old.mode!==next.mode || old.modeConfidence!==next.modeConfidence || old.partnerType!==partner.partnerType || old.partnerSource!==partner.partnerSource){
       map.set(id,{...old,...next,...partner});patched++;
     }
@@ -167,7 +180,7 @@ function importDataset(raw){
   }
   return mergePayload(obj);
 }
-function exportBackup(){return JSON.stringify({schemaVersion:11,coach:Coach.load(),exportType:"vicious-backup",exportedAt:new Date().toISOString(),matches:allMatches()})}
+function exportBackup(){return JSON.stringify({schemaVersion:12,coach:Coach.load(),exportType:"vicious-backup",exportedAt:new Date().toISOString(),matches:allMatches()})}
 
 function inScope(m,mode="all",kind="all"){
   if(mode==="all") return true;
@@ -357,13 +370,13 @@ async function checkUpdate(){
 $("#updateBtn").onclick=async()=>{try{if("serviceWorker" in navigator){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.update()))}}catch{}location.replace(location.pathname+`?v=${Date.now()}`)};
 
 migrateLegacy(false);
-if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=0.7.1").then(r=>r.update()).catch(()=>{});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=0.7.2").then(r=>r.update()).catch(()=>{});
 switchTab("dashboard");
 handleHandoff();
 checkUpdate();
 $("#copyBookmark").onclick=async()=>{
   try{
-    const response=await fetch("./vicious_bookmarklet.txt?v=0.7.1");
+    const response=await fetch("./vicious_bookmarklet.txt?v=0.7.2");
     if(!response.ok)throw Error("同期URLの取得に失敗しました");
     const src=(await response.text()).trim();
     if(!src.startsWith("javascript:"))throw Error("同期URLを読み込めませんでした");
