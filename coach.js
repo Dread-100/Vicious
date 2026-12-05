@@ -59,14 +59,18 @@ const Coach = (() => {
     const ranked=pool.map(g=>({g,e:evidence(s,g.id)}));
     return (ranked.find(({e})=>!e.stable)||ranked.sort((a,b)=>(a.e.chances[0]?.at||0)-(b.e.chances[0]?.at||0))[0]).g;
   }
-  function mergeBackup(incoming){
+  function mergedBackup(incoming){
     const extra=clean(incoming), existing=localStorage.getItem(KEY), local=load();
-    if(!existing){save(extra);return}
+    if(!existing)return extra;
     const cs=new Map(extra.custom.map(g=>[g.id,g]));local.custom.forEach(g=>cs.set(g.id,g));
-    const logs=new Map();
-    const key=e=>e.match ? JSON.stringify([e.scope,e.goal,e.match]) : e.id;
-    for(const e of [...extra.logs,...local.logs]){const k=key(e);if(!logs.has(k)||logs.get(k).updated<=e.updated) logs.set(k,e)}
-    save({...local,custom:[...cs.values()],logs:[...logs.values()],pins:{...extra.pins,...local.pins},paused:{...extra.paused,...local.paused}});
+    const byId=new Map(),logs=new Map();
+    function keepLatest(map,k,e){if(!map.has(k)||map.get(k).updated<=e.updated)map.set(k,e)}
+    for(const e of [...extra.logs,...local.logs])keepLatest(byId,e.id,e);
+    for(const e of byId.values()){
+      const k=e.match?JSON.stringify([e.scope,e.goal,e.match]):e.id;
+      keepLatest(logs,k,e);
+    }
+    return {...local,custom:[...cs.values()],logs:[...logs.values()],pins:{...extra.pins,...local.pins},paused:{...extra.paused,...local.paused}};
   }
   function record(s,g,grade,match,note,editId){
     const route=scope(s);
@@ -89,6 +93,7 @@ const Coach = (() => {
     n.value=selected;n.onchange=()=>onChange(n.value);return n
   }
   let receipt=null, editing=null, draftMatch="", draftNote="";
+  let acceptGradeAfter=0;
   function resetForm(){receipt=null;editing=null;draftMatch="";draftNote=""}
   function render(){
     const s=load(),route=scope(s),pool=goals(s),old=s.logs.find(x=>x.id===editing&&x.scope===route);
@@ -102,12 +107,13 @@ const Coach = (() => {
     box.append(options,el("h3",g.title),el("p",action,"coach-cue"));
     const judged=ev.chances.length;
     const info=el("p",judged?"直近の機会 "+judged+"回中 "+ev.wins+"回できた"+(ev.easy?" ・ 次は場面を一つに絞る":""):"この課題の評価はこれから","muted");
-    box.append(info);
+    info.className="coach-evidence";box.append(info);
     function startEdit(id){resetForm();editing=id;const e=load().logs.find(r=>r.id===id);draftMatch=e?.match||"";draftNote=e?.note||""; render()}
     if(receipt && !old){
       const status=el("div",null,"coach-saved");status.setAttribute("role","status");
-      status.append(el("span","記録済み ・ "+grades[receipt.grade]),btn("訂正",()=>startEdit(receipt.id)),btn("次の試合",()=>{resetForm();render()},"primary compact"));box.append(status);
-    }else{
+      status.append(el("span","直前の振り返り「"+grades[receipt.grade]+"」を保存"),btn("訂正",()=>startEdit(receipt.id)));box.append(status);
+    }
+    {
       const review=el("div",null,"coach-review");review.append(el("strong",old?"振り返りを訂正":"試合後の振り返り"));
       const details=el("details");details.open=!!old;details.append(el("summary","試合を選ぶ・メモを残す"));
       const ms=allMatches().filter(m=>m.mode===s.mode).reverse().slice(0,40);
@@ -116,13 +122,14 @@ const Coach = (() => {
       const matchSelect=select(entries,draftMatch,v=>{draftMatch=v},"振り返る試合");
       if(old && old.match) matchSelect.disabled=true;
       const note=el("input");note.maxLength=240;note.placeholder="どの場面だった？（任意）";note.setAttribute("aria-label","試合のメモ");note.value=draftNote;note.oninput=()=>{draftNote=note.value};
-      details.append(matchSelect,note);review.append(details);
+      details.append(matchSelect,note);
       const buttons=el("div",null,"coach-grades");
       for(const [grade,label] of Object.entries(grades))buttons.append(btn(label,()=>{
+        if(!old && Date.now()<acceptGradeAfter)return;
         const st=load();if(scope(st)!==route) return render();
-        const l=record(st,g,grade,draftMatch||null,draftNote.trim(),old?.id);resetForm();receipt=l;render();
+        const l=record(st,g,grade,draftMatch||null,draftNote.trim(),old?.id);acceptGradeAfter=Date.now()+650;resetForm();receipt=l;render();
       },grade==="ok"?"primary":"secondary"));
-      review.append(buttons);if(old)review.append(btn("訂正をやめる",()=>{resetForm();render()}));box.append(review);
+      review.append(buttons,details);if(old)review.append(btn("訂正をやめる",()=>{resetForm();render()}));box.append(review);
     }
     const settings=el("details");settings.append(el("summary","課題を選ぶ・上級者の助言を追加"));
     const paused=s.paused[route]||[];
@@ -145,5 +152,5 @@ const Coach = (() => {
     for(const l of logs){const row=el("div",null,"coach-log");row.append(el("span",new Date(l.at).toLocaleDateString("ja-JP")+"　"+(l.cue||"練習")+" ・ "+grades[l.grade]+(l.note?" ／ "+l.note:"")),btn("訂正",()=>startEdit(l.id)));history.append(row)}
     box.append(settings,history)
   }
-  return {render,load,clean,mergeBackup};
+  return {key:KEY,render,load,clean,mergedBackup};
 })();

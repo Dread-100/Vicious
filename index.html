@@ -4,20 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b1014">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Vicious</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.7.2">
+  <link rel="manifest" href="./manifest.webmanifest?v=0.8.0">
   <link rel="apple-touch-icon" href="./icon-180.png">
-  <link rel="stylesheet" href="./styles.css?v=0.7.2">
+  <link rel="stylesheet" href="./styles.css?v=0.8.0">
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div>
-        <div class="eyebrow">EXVS2IB PERFORMANCE LAB</div>
-        <div class="title-row"><h1>Vicious</h1><span id="versionBadge" class="version-badge">v0.7.2</span></div>
+        
+        <div class="title-row"><h1>Vicious</h1><span id="versionBadge" class="version-badge">v0.8.0</span></div>
       </div>
-      <button id="importOpen" class="icon-btn" aria-label="データを同期">＋</button>
+      <button id="importOpen" class="sync-btn"><span aria-hidden="true">↻</span> 戦績を同期</button>
     </header>
 
     <div id="updateBanner" class="update-banner hidden">
@@ -26,10 +27,13 @@
     </div>
 
     <main>
+      <p id="syncStatus" class="feedback" role="status" hidden></p>
       <section class="section-card coach-card" id="coachCard">
-        <div class="section-title-row"><h2>次の一戦</h2><span class="muted">実戦ミッション</span></div>
+        <div class="section-title-row"><h2>次の一戦</h2></div>
         <div id="coachBody"></div>
       </section>
+      <div id="statsView" hidden>
+      <h2 class="view-title">戦績</h2>
       <section id="statsFilters" aria-label="戦績の集計範囲">
         <div class="mode-strip" id="modeStrip">
           <button class="mode-chip active" data-mode="all">全体 <span id="count-all">0</span></button>
@@ -46,11 +50,16 @@
           <p class="muted" id="fixedPending" hidden></p>
         </div>
       </section>
+      <label class="analysis-picker">表示する分析
+        <select id="analysisType">
+          <option value="dashboard">概要</option><option value="play">立ち回り</option><option value="burst">覚醒</option><option value="matchup">機体相性</option><option value="time">時間帯</option>
+        </select>
+      </label>
       <section id="emptyState" class="empty hidden">
-        <div class="logo-mark">V</div>
-        <h2>戦績を読み込む</h2>
+        
+        <h2>まだ戦績がありません</h2>
         <p>VSモバイルの日別戦績で「Vicious同期」ブックマークを実行すると、新しい試合だけ追加されます。</p>
-        <button class="primary" id="emptyImport">データを読み込む</button>
+        <button class="primary" id="emptyImport">戦績を同期する</button>
       </section>
 
       <section id="dashboard">
@@ -67,7 +76,7 @@
             </div>
             <div class="rate-wrap">
               <div class="rate" id="winRate">—</div>
-              <div class="muted">WIN RATE</div>
+              <div class="muted">勝率</div>
             </div>
           </div>
           <div class="mini-grid">
@@ -79,7 +88,7 @@
 
         <section id="missionCard" class="section-card">
           <div class="section-title-row">
-            <div><div class="eyebrow">NEXT FOCUS</div><h2>戦績で追う10戦ミッション</h2></div>
+            <div><h2>戦績で追う10戦ミッション</h2></div>
             <span id="missionStatus" class="pill">候補</span>
           </div>
           <div id="missionBody"></div>
@@ -100,14 +109,36 @@
       <section id="panel-burst" class="panel hidden"><div class="section-card"><div class="section-title-row"><h2>覚醒</h2><span class="muted">試合展開を考慮</span></div><div id="burstStats"></div></div></section>
       <section id="panel-matchup" class="panel hidden"><div class="section-card"><div class="section-title-row"><h2>機体相性</h2><span class="muted">機体IDベース</span></div><div id="matchupStats"></div></div></section>
       <section id="panel-time" class="panel hidden"><div class="section-card"><div class="section-title-row"><h2>時間帯</h2><span class="muted">プレイ開始時刻別</span></div><div id="timeStats"></div></div></section>
+      </div>
+      <section id="saveView" hidden aria-labelledby="saveTitle">
+        <h2 id="saveTitle" class="view-title">保存</h2>
+        <div class="section-card">
+          <h3>この端末の記録</h3>
+          <p class="body-note">戦績の同期や振り返りの入力は、その場でこのブラウザに保存されます。</p>
+          <dl id="storedCounts" class="save-counts"></dl>
+        </div>
+        <div class="section-card backup-card">
+          <h3>バックアップ</h3>
+          <p class="body-note">戦績・練習記録・進行中の10戦ミッションをまとめます。iPhoneの共有メニューが開いたら「ファイルに保存」を選んでください。</p>
+          <button type="button" class="primary wide" id="saveFile">ファイルに保存</button>
+          <p id="lastExport" class="muted"></p>
+          <button type="button" class="secondary wide" id="loadFile">ファイルから読み込む</button>
+          <input type="file" id="backupInput" accept=".json,application/json,text/plain" hidden>
+          <p class="muted">別のブラウザやホーム画面のアプリに移すときも使えます。同じ試合は1戦にまとめます。</p>
+          <p id="backupMessage" class="feedback" role="status" hidden></p>
+        </div>
+        <details class="section-card advanced"><summary>コピー・旧データの復旧</summary>
+          <button type="button" id="exportBtn" class="secondary wide">全データをコピー</button>
+          <textarea id="backupText" aria-label="コピーするバックアップ" readonly hidden></textarea>
+          <button type="button" id="restoreBtn" class="secondary wide">旧データを再読込</button>
+          <p id="legacyMessage" class="feedback" role="status" hidden></p>
+        </details>
+      </section>
     </main>
-
-    <nav class="bottom-nav">
-      <button class="nav active" data-tab="dashboard"><span>◉</span><small>総合</small></button>
-      <button class="nav" data-tab="play"><span>↗</span><small>立ち回り</small></button>
-      <button class="nav" data-tab="burst"><span>✦</span><small>覚醒</small></button>
-      <button class="nav" data-tab="matchup"><span>◇</span><small>機体相性</small></button>
-      <button class="nav" data-tab="time"><span>◷</span><small>時間帯</small></button>
+    <nav class="bottom-nav" aria-label="メインメニュー">
+      <button type="button" class="nav active" data-view="practice"><span aria-hidden="true">◎</span>練習</button>
+      <button type="button" class="nav" data-view="stats"><span aria-hidden="true">▥</span>戦績</button>
+      <button type="button" class="nav" data-view="save"><span aria-hidden="true">▣</span>保存</button>
     </nav>
   </div>
 
@@ -118,29 +149,25 @@
       <div class="coach-saved"><button id="modePrev" class="secondary compact">前へ</button><span id="modePage"></span><button id="modeNext" class="secondary compact">次へ</button></div>
     </div>
   </dialog>
-  <dialog id="importDialog">
-    <form method="dialog" class="dialog-card">
-      <div class="dialog-head">
-        <div><div class="eyebrow">DATA</div><h2>戦績データ</h2></div>
-        <button value="cancel" class="close-btn">×</button>
-      </div>
-      <p class="muted">同期JSONを読み込めます。全データのコピーには戦績・自作課題・振り返りが含まれます。</p>
-      <button type="button" id="copyBookmark" class="secondary">同期ブックマークのURLをコピー</button>
-      <p class="muted">Safariの同期ブックマークのURLに貼り付けてください。日別一覧でクラス横の1人・2人のマークを初回に登録すると、その日から試合ごとに判定します。固定の急募は左チームの名前の下にあるラベルで判定します。</p>
-      <textarea id="jsonInput" placeholder='{"schemaVersion":7,...}'></textarea>
-      <div class="dialog-actions">
-        <button type="button" id="pasteBtn" class="secondary">貼り付け</button>
-        <button type="button" id="importBtn" class="primary">読み込む</button>
-      </div>
-      <div class="dialog-actions second-row">
-        <button type="button" id="exportBtn" class="secondary">全データをコピー</button>
-        <button type="button" id="restoreBtn" class="secondary">旧データを再読込</button>
-      </div>
-      <div id="importMessage" class="message"></div>
-    </form>
+  <dialog id="importDialog" aria-labelledby="syncTitle">
+    <div class="dialog-card">
+      <div class="dialog-head"><h2 id="syncTitle">戦績を同期</h2><form method="dialog"><button class="close-btn" aria-label="閉じる">×</button></form></div>
+      <p class="body-note">VSモバイルの戦績一覧で同期ブックマークを開き、「同期を始める」→「Viciousへ送る」を押します。</p>
+      <details id="bookmarkHelp"><summary>同期ブックマークの登録・更新</summary>
+        <p class="body-note">URLをコピーして、ブラウザに保存した同期ブックマークのURL欄に貼り付けてください。</p>
+        <button type="button" id="copyBookmark" class="secondary wide">同期ブックマークのURLをコピー</button>
+        <p class="muted">日別一覧でクラス横の1人・2人のマークを一度登録すると、試合ごとに形式を判定します。</p>
+      </details>
+      <details id="pasteHelp"><summary>コピーした戦績を読み込む</summary>
+        <button type="button" id="pasteBtn" class="secondary wide">貼り付けて読み込む</button>
+        <textarea id="jsonInput" aria-label="同期データ" placeholder="ここに同期データを貼り付け"></textarea>
+        <button type="button" id="importBtn" class="primary wide">読み込む</button>
+      </details>
+      <p id="importMessage" class="feedback" role="status" hidden></p>
+    </div>
   </dialog>
 
-  <script src="./coach.js?v=0.7.2"></script>
-  <script src="./app.js?v=0.7.2"></script>
+  <script src="./coach.js?v=0.8.0"></script>
+  <script src="./app.js?v=0.8.0"></script>
 </body>
 </html>

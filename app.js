@@ -1,8 +1,9 @@
-const APP_VERSION = "0.7.2";
+const APP_VERSION = "0.8.0";
 const STORAGE_KEY = "vicious.matches.v2";
 const BACKUP_KEY = "vicious.matches.backup.v2";
 const LEGACY_KEY = "vicious.datasets.v1";
 const MISSION_KEY = "vicious.mission.v2";
+let currentView = "practice";
 let modeFilter = "all";
 let fixedFilter = "all";
 const fixedLabels = {all:"総合",recruit:"パートナー急募",other:"それ以外"};
@@ -109,8 +110,16 @@ function readJSON(key,fallback){try{return JSON.parse(localStorage.getItem(key)|
 function loadMatches(){return readJSON(STORAGE_KEY,[]).map(x=>normalizeMatch(x,x))}
 function saveMatches(matches){
   const previous=localStorage.getItem(STORAGE_KEY);
-  if(previous) localStorage.setItem(BACKUP_KEY,previous);
-  localStorage.setItem(STORAGE_KEY,JSON.stringify(matches));
+  const data=JSON.stringify(matches);
+  try{localStorage.setItem(STORAGE_KEY,data)}
+  catch(e){
+    const older=localStorage.getItem(BACKUP_KEY);
+    if(e.name!=="QuotaExceededError" || older===null)throw e;
+    localStorage.removeItem(BACKUP_KEY);
+    try{localStorage.setItem(STORAGE_KEY,data)}
+    catch(err){localStorage.setItem(BACKUP_KEY,older);throw err}
+  }
+  if(previous)try{localStorage.setItem(BACKUP_KEY,previous)}catch{}
 }
 function migrateLegacy(force=false){
   const legacy=readJSON(LEGACY_KEY,[]);
@@ -131,14 +140,57 @@ function migrateLegacy(force=false){
 function allMatches(){
   return loadMatches().sort((a,b)=>(a.matchTs??0)-(b.matchTs??0)||String(a.time||"").localeCompare(String(b.time||"")));
 }
+function checkedMission(m){
+  if(m==null)return null;
+  if(!["normalFirst","lateBurst","zeroBurst","twoPlus","heldDeath"].includes(m.id) ||
+     !["all","fixed","shuffle","unknown"].includes(m.mode) ||
+     !Number.isFinite(m.baselineTs) || !Number.isFinite(m.target) ||
+     typeof m.title!=="string" || typeof m.desc!=="string")throw Error("10戦ミッションの形式を確認してください。");
+  return {id:m.id,mode:m.mode,fixedFilter:Object.hasOwn(fixedLabels,m.fixedFilter)?m.fixedFilter:"all",
+    title:m.title,desc:m.desc,target:m.target,baselineTs:m.baselineTs,startedAt:m.startedAt};
+}
+function restoreBackup(obj){
+  if(!Array.isArray(obj.matches) || obj.matches.some(m=>!m || (!m.matchId&&!Number.isFinite(m.matchTs))))throw Error("戦績の形式を確認してください。");
+  const coach=obj.coach==null?null:Coach.clean(obj.coach),mission=checkedMission(obj.mission);
+  const existing=allMatches(),map=new Map(existing.map(m=>[m.matchId,m]));
+  let updated=0;
+  for(const raw of obj.matches){
+    const n=normalizeMatch(raw,obj),old=map.get(n.matchId);
+    if(!old){map.set(n.matchId,n);continue}
+    // Fill an unknown classification from the backup while preserving this device's existing record.
+    const refreshClassification=old.partnerSource==="sync" && n.partnerSource==="team-check";
+    const useBackupType=!old.partnerType || n.partnerSource==="manual" || refreshClassification;
+    const partner=useBackupType?mergePartner(old,n):partnerInfo(old);
+    const useBackupMode=old.mode==="unknown" || n.modeConfidence==="manual-match" || refreshClassification;
+    const evidence=useBackupMode?mergedMode(old,n,partner):modeWithPartner(modeEvidence(old.mode,old.modeConfidence),partner);
+    if(old.mode!==evidence.mode || old.modeConfidence!==evidence.modeConfidence || old.partnerType!==partner.partnerType || old.partnerSource!==partner.partnerSource){
+      map.set(n.matchId,{...old,...evidence,...partner});updated++;
+    }
+  }
+  const writes=new Map();
+  if(map.size!==existing.length || updated)writes.set(STORAGE_KEY,JSON.stringify([...map.values()]));
+  if(coach)writes.set(Coach.key,JSON.stringify(Coach.mergedBackup(coach)));
+  if(mission && !loadMission())writes.set(MISSION_KEY,JSON.stringify(mission));
+  const rollback=new Map();
+  try{
+    for(const [key,value] of writes){
+      const old=localStorage.getItem(key);if(old===value)continue;
+      localStorage.setItem(key,value);rollback.set(key,old);
+    }
+  }catch(e){
+    for(const [key,old] of [...rollback].reverse()){if(old===null)localStorage.removeItem(key);else localStorage.setItem(key,old)}
+    throw e;
+  }
+  return {added:map.size-existing.length,updated,patched:0,total:map.size};
+}
+
 function mergePayload(obj){
   if(!obj) throw new Error("データが空です");
-  const backup=obj.exportType==="vicious-backup";
-  const coach=backup && obj.coach ? Coach.clean(obj.coach) : null;
+  if(obj.exportType==="vicious-backup")return restoreBackup(obj);
   const incoming=Array.isArray(obj.matches)?obj.matches:[];
   const patches=Array.isArray(obj.modePatches)?obj.modePatches:[];
   const matchPatches=Array.isArray(obj.matchModePatches)?obj.matchModePatches:[];
-  if(!incoming.length&&!patches.length&&!matchPatches.length&&!coach) throw new Error("matches / mode patches が見つかりません");
+  if(!incoming.length&&!patches.length&&!matchPatches.length) throw new Error("matches / mode patches が見つかりません");
   const map=new Map(allMatches().map(m=>[String(m.matchId),m]));
   let added=0,updated=0,patched=0;
   for(const raw of incoming.filter(Boolean)){
@@ -168,7 +220,6 @@ function mergePayload(obj){
     }
   }
   if(added||updated||patched)saveMatches([...map.values()]);
-  if(coach) Coach.mergeBackup(coach);
   return {added,updated,patched,total:map.size};
 }
 function importDataset(raw){
@@ -180,7 +231,7 @@ function importDataset(raw){
   }
   return mergePayload(obj);
 }
-function exportBackup(){return JSON.stringify({schemaVersion:12,coach:Coach.load(),exportType:"vicious-backup",exportedAt:new Date().toISOString(),matches:allMatches()})}
+function exportBackup(){return JSON.stringify({schemaVersion:13,coach:Coach.load(),mission:loadMission(),exportType:"vicious-backup",exportedAt:new Date().toISOString(),matches:allMatches()})}
 
 function inScope(m,mode="all",kind="all"){
   if(mode==="all") return true;
@@ -284,19 +335,33 @@ function periodLabel(ms){
   if(days.length===1)return `${days[0]} ・ ${mode}`;return `${days[0]||"開始"} 〜 ${days.at(-1)||"現在"} ・ ${mode}`;
 }
 function renderAll(){
-  renderModeStrip();const all=allMatches(),ms=visibleMatches(),empty=all.length===0;
-  const home=($(".nav.active")?.dataset.tab||"dashboard")==="dashboard";
-  $("#statsFilters").hidden=empty&&!home;
-  $("#coachCard").classList.toggle("hidden",!home);if(home)Coach.render();
-  $("#emptyState").classList.toggle("hidden",!empty||!home);if(empty){$("#dashboard").classList.add("hidden");return}
-  const tab=$(".nav.active")?.dataset.tab||"dashboard";$("#dashboard").classList.toggle("hidden",tab!=="dashboard");
+  $("#coachCard").hidden=currentView!=="practice";
+  $("#statsView").hidden=currentView!=="stats";
+  $("#saveView").hidden=currentView!=="save";
+  if(currentView==="practice"){Coach.render();return}
+  if(currentView==="save"){renderSave();return}
+  renderModeStrip();
+  const ms=visibleMatches(),empty=allMatches().length===0,tab=$("#analysisType").value;
+  $(".analysis-picker").hidden=empty;
+  $("#statsFilters").hidden=empty;
+  $("#emptyState").classList.toggle("hidden",!empty);
+  $("#dashboard").classList.toggle("hidden",empty||tab!=="dashboard");
+  for(const id of ["play","burst","matchup","time"])$("#panel-"+id).classList.toggle("hidden",empty||tab!==id);
+  if(empty)return;
   const s=stats(ms);$("#periodLabel").textContent=periodLabel(ms);$("#matchCount").textContent=s.n;$("#wins").textContent=s.wins;$("#winRate").textContent=pct(s.winRate);$("#avgDealt").textContent=fmt(s.avgDealt,0);$("#avgTaken").textContent=fmt(s.avgTaken,0);$("#avgBurst").textContent=fmt(s.avgBurst,2);
   renderMission(ms);const{recent,older}=splitRecent(ms,20),r=stats(recent),o=stats(older);$("#trendCards").innerHTML=[makeTrend("勝率",r.winRate,o.winRate,"pct",1,x=>pct(x)),makeTrend("平均与ダメ",r.avgDealt,o.avgDealt,"num",1,x=>fmt(x,0)),makeTrend("平均被ダメ",r.avgTaken,o.avgTaken,"num",-1,x=>fmt(x,0)),makeTrend("平均覚醒回数",r.avgBurst,o.avgBurst,"num",1,x=>fmt(x,2)),makeTrend("通常展開1落ち前",r.normalFirstBefore,o.normalFirstBefore,"pct",1,x=>pct(x)),makeTrend("覚醒抱え落ち率",r.heldDeath,o.heldDeath,"pct",-1,x=>pct(x))].join("");
   renderCompare(ms);renderPlay(ms);renderBurst(ms);renderMatchup(ms);renderTime(ms);
 }
-function switchTab(tab){$$(".nav").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));$("#dashboard").classList.toggle("hidden",tab!=="dashboard");["play","burst","matchup","time"].forEach(x=>$("#panel-"+x).classList.toggle("hidden",tab!==x));renderAll()}
-
-$$(".nav").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+function selectView(view){
+  currentView=view;
+  for(const b of $$("[data-view]")){
+    const selected=b.dataset.view===view;b.classList.toggle("active",selected);
+    if(selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+  }
+  renderAll();window.scrollTo(0,0);
+}
+$$("[data-view]").forEach(b=>b.onclick=()=>{feedback("#syncStatus","");selectView(b.dataset.view)});
+$("#analysisType").onchange=renderAll;
 $$("[data-mode]").forEach(b=>b.onclick=()=>{modeFilter=b.dataset.mode;fixedFilter="all";renderAll()});
 $$("[data-fixed-filter]").forEach(b=>b.onclick=()=>{fixedFilter=b.dataset.fixedFilter;renderAll()});
 function setupModeEditor(){
@@ -347,11 +412,91 @@ function setupModeEditor(){
 }
 
 setupModeEditor();
-const dlg=$("#importDialog");const openImport=()=>dlg.showModal();$("#importOpen").onclick=openImport;$("#emptyImport").onclick=openImport;
-$("#pasteBtn").onclick=async()=>{try{$("#jsonInput").value=await navigator.clipboard.readText();$("#importMessage").textContent="貼り付けました。"}catch{$("#importMessage").textContent="入力欄を長押しして貼り付けてください。"}};
-$("#importBtn").onclick=()=>{try{const r=importDataset($("#jsonInput").value.trim());$("#importMessage").textContent=`追加 ${r.added}戦・更新 ${r.updated}戦・形式補正 ${r.patched||0}戦・累計 ${r.total}戦`;$("#jsonInput").value="";setTimeout(()=>{dlg.close();modeFilter="all";switchTab("dashboard")},450)}catch(e){$("#importMessage").textContent="読み込み失敗: "+e.message}};
-$("#exportBtn").onclick=async()=>{const s=exportBackup();try{await navigator.clipboard.writeText(s);$("#importMessage").textContent=`全${allMatches().length}戦をクリップボードにコピーしました。`}catch{$("#jsonInput").value=s;$("#importMessage").textContent="自動コピーできないため入力欄に出しました。"}};
-$("#restoreBtn").onclick=()=>{const n=migrateLegacy(true);$("#importMessage").textContent=`旧形式を再確認しました。新規復旧 ${n}戦。`;renderAll()};
+const dlg=$("#importDialog");
+function feedback(target,message){
+  const box=$(target);
+  box.textContent=message;
+  box.hidden=!message;
+}
+function openImport(){
+  feedback("#importMessage","");
+  $("#bookmarkHelp").open=!allMatches().length;
+  $("#pasteHelp").open=false;
+  if(!dlg.open)dlg.showModal();
+}
+$("#importOpen").onclick=$("#emptyImport").onclick=openImport;
+
+function showImport(raw){
+  const r=importDataset(raw);
+  $("#jsonInput").value="";
+  if(dlg.open)dlg.close();
+  modeFilter="all";fixedFilter="all";$("#analysisType").value="dashboard";selectView("stats");
+  feedback("#syncStatus",`同期しました。追加 ${r.added}戦 ・ 累計 ${r.total}戦`+(r.patched?` ・ 分類を更新 ${r.patched}戦`:""));
+}
+$("#pasteBtn").onclick=async()=>{
+  let raw;
+  try{raw=await navigator.clipboard.readText()}catch{
+    $("#jsonInput").focus();feedback("#importMessage","入力欄を長押しして貼り付け、「読み込む」を押してください。");return;
+  }
+  $("#jsonInput").value=raw;
+  try{showImport(raw)}catch{feedback("#importMessage","戦績データを確認できません。入力欄の内容を確認してください。")}
+};
+$("#importBtn").onclick=()=>{try{showImport($("#jsonInput").value.trim())}catch(e){feedback("#importMessage","読み込みに失敗しました。"+e.message)}};
+
+const EXPORT_TIME="vicious.backup.exportedAt";
+function renderSave(){
+  const coach=Coach.load(),counts=$("#storedCounts");counts.replaceChildren();
+  for(const [label,value] of [["戦績",allMatches().length+"戦"],["振り返り",coach.logs.length+"件"],["自作課題",coach.custom.length+"件"]]){
+    const group=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");
+    dt.textContent=label;dd.textContent=value;group.append(dt,dd);counts.append(group);
+  }
+  const ts=Number(localStorage.getItem(EXPORT_TIME));
+  $("#lastExport").textContent=ts?"前回の書き出し　"+new Date(ts).toLocaleString("ja-JP",{dateStyle:"short",timeStyle:"short"}):"まだファイルに書き出していません";
+}
+function downloadBackup(file){
+  const url=URL.createObjectURL(file),a=document.createElement("a");
+  a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+$("#saveFile").onclick=async()=>{
+  const btn=$("#saveFile");btn.disabled=true;
+  try{
+    const now=new Date(),pad=n=>String(n).padStart(2,"0");
+    const stamp=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    const file=new File([exportBackup()],`Vicious-${stamp}.json`,{type:"application/json"});
+    let shared=false;
+    if(navigator.canShare?.({files:[file]})){
+      try{
+        await navigator.share({files:[file],title:"Vicious バックアップ"});
+        shared=true;
+      }catch(e){if(e.name==="AbortError"){feedback("#backupMessage","保存をキャンセルしました。");return}}
+    }
+    if(!shared)downloadBackup(file);
+    try{localStorage.setItem(EXPORT_TIME,String(now.getTime()))}catch{}
+    renderSave();feedback("#backupMessage",shared?"ファイルを共有メニューに渡しました。":"ダウンロードを開始しました。 "+file.name);
+  }catch(e){feedback("#backupMessage","書き出せませんでした。"+e.message)}
+  finally{btn.disabled=false}
+};
+$("#loadFile").onclick=()=>$("#backupInput").click();
+$("#backupInput").onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const button=$("#loadFile");button.disabled=true;
+  try{
+    const obj=JSON.parse((await file.text()).replace(/^\uFEFF/,""));
+    if(obj?.exportType!=="vicious-backup")throw Error("Viciousのバックアップファイルを選んでください。");
+    const r=mergePayload(obj);
+    renderAll();feedback("#backupMessage",`読み込みました。戦績 ${r.total}戦（新規 ${r.added}戦）・ 振り返り ${Coach.load().logs.length}件。`);
+  }catch(err){feedback("#backupMessage","読み込めませんでした。"+err.message)}
+  finally{e.target.value="";button.disabled=false}
+};
+$("#exportBtn").onclick=async()=>{
+  try{
+    const s=exportBackup();
+    try{await navigator.clipboard.writeText(s);feedback("#legacyMessage","全データをコピーしました。")}
+    catch{const t=$("#backupText");t.hidden=false;t.value=s;t.select();feedback("#legacyMessage","選択したテキストをコピーしてください。")}
+  }catch(e){feedback("#legacyMessage","コピーできませんでした。"+e.message)}
+};
+$("#restoreBtn").onclick=()=>{try{const n=migrateLegacy(true);renderSave();feedback("#legacyMessage",`旧形式から ${n}戦を読み込みました。`)}catch(e){feedback("#legacyMessage",e.message)}};
 
 async function decodeBase64Url(s){const p=s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4),bin=atob(p),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a}
 async function decodeGzip(s){const bytes=await decodeBase64Url(s),stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));return await new Response(stream).text()}
@@ -359,28 +504,30 @@ async function handleHandoff(){
   const h=location.hash||"";if(!h)return;
   try{
     let raw=null;if(h.startsWith("#import=")){const a=await decodeBase64Url(h.slice(8));raw=new TextDecoder().decode(a)}else if(h.startsWith("#gz=")){raw=await decodeGzip(h.slice(4))}
-    if(raw!=null){const r=importDataset(raw);history.replaceState(null,"",location.pathname+location.search);modeFilter="all";switchTab("dashboard");setTimeout(()=>alert(`Vicious: ${r.added}試合追加・${r.updated}試合更新・形式補正${r.patched||0}戦 / 累計${r.total}戦`),80);return}
-    if(h==="#sync"){history.replaceState(null,"",location.pathname+location.search);openImport();$("#importMessage").textContent="同期JSONをクリップボードから貼り付けてください。"}
-  }catch(e){history.replaceState(null,"",location.pathname+location.search);openImport();$("#importMessage").textContent="直接取り込みに失敗しました: "+e.message}
+    if(raw!=null){showImport(raw);history.replaceState(null,"",location.pathname+location.search);return}
+    if(h==="#sync"){history.replaceState(null,"",location.pathname+location.search);openImport();$("#pasteHelp").open=true;$("#bookmarkHelp").open=false;feedback("#importMessage","「貼り付けて読み込む」で取り込みます。")}
+  }catch(e){openImport();$("#pasteHelp").open=true;feedback("#importMessage","直接取り込みに失敗しました。"+e.message)}
 }
 async function checkUpdate(){
   try{const r=await fetch(`./version.json?t=${Date.now()}`,{cache:"no-store"});if(!r.ok)return;const v=await r.json();if(v.version&&v.version!==APP_VERSION){$("#updateText").textContent=`${APP_VERSION} → ${v.version}`;$("#updateBanner").classList.remove("hidden")}}
   catch{}
 }
-$("#updateBtn").onclick=async()=>{try{if("serviceWorker" in navigator){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.update()))}}catch{}location.replace(location.pathname+`?v=${Date.now()}`)};
+$("#updateBtn").onclick=async()=>{try{if("serviceWorker" in navigator){const reg=await navigator.serviceWorker.getRegistration();await reg?.update()}}catch{}location.replace(location.pathname+`?v=${Date.now()}`)};
 
 migrateLegacy(false);
-if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=0.7.2").then(r=>r.update()).catch(()=>{});
-switchTab("dashboard");
+if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js?v=0.8.0").then(r=>r.update()).catch(()=>{});
+selectView("practice");
 handleHandoff();
 checkUpdate();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
+window.addEventListener("storage",e=>{if(currentView!=="practice" && [STORAGE_KEY,MISSION_KEY,Coach.key,EXPORT_TIME,null].includes(e.key))renderAll()});
 $("#copyBookmark").onclick=async()=>{
   try{
-    const response=await fetch("./vicious_bookmarklet.txt?v=0.7.2");
+    const response=await fetch("./vicious_bookmarklet.txt?v=0.8.0");
     if(!response.ok)throw Error("同期URLの取得に失敗しました");
     const src=(await response.text()).trim();
     if(!src.startsWith("javascript:"))throw Error("同期URLを読み込めませんでした");
-    try{await navigator.clipboard.writeText(src);$("#importMessage").textContent="同期URLをコピーしました。"}
-    catch{$("#jsonInput").value=src;$("#jsonInput").select();$("#importMessage").textContent="選択した同期URLをコピーしてください。"}
-  }catch(err){$("#importMessage").textContent=err.message}
+    try{await navigator.clipboard.writeText(src);feedback("#importMessage","同期URLをコピーしました。")}
+    catch{$("#pasteHelp").open=true;$("#jsonInput").value=src;$("#jsonInput").select();feedback("#importMessage","選択した同期URLをコピーしてください。")}
+  }catch(err){feedback("#importMessage",err.message)}
 };

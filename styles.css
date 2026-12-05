@@ -25,3 +25,64 @@ button:focus-visible,summary:focus-visible,select:focus-visible { outline:2px so
 .fixed-strip { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
 #fixedPending { margin:0 0 12px; }
 .mode-row select.partner-select { grid-row:auto; grid-column:1 / -1; }
+
+[hidden] { display:none !important; }
+:root { color-scheme:dark; --muted:#a3b2bd; }
+.app-shell { max-width:720px; padding-bottom:calc(92px + env(safe-area-inset-bottom)); }
+.topbar { border-bottom:1px solid var(--line); background:rgba(8,13,17,.96); padding-inline:clamp(16px,4vw,24px); }
+.title-row h1 { font-size:28px; letter-spacing:-.04em; }
+.version-badge { font-size:12px; border:0; padding:0; }
+.sync-btn { display:flex; align-items:center; gap:.4em; min-height:44px; padding:7px 13px; border:1px solid #32505a; border-radius:12px; color:var(--cyan); background:#102028; font-weight:700; font-size:14px; }
+.sync-btn span { font-size:20px; line-height:1; }
+main { padding:18px clamp(12px,4vw,24px) 24px; }
+.view-title { font-size:24px; margin:2px 0 16px; }
+.coach-card { background:linear-gradient(135deg,#102127 0%,#10191f 34%,#0c1217 65%); border-top-width:2px; }
+.coach-card .section-title-row { margin:0 0 12px; }
+.coach-card .section-title-row h2 { color:#a6e9ed; font-size:16px; }
+.coach-card h3 { font-size:clamp(24px,5.5vw,31px); letter-spacing:-.025em; line-height:1.4; margin:19px 0 9px; }
+.coach-cue,.body-note { font-size:16px; line-height:1.65; }
+.coach-evidence { color:var(--muted); font-size:13px; margin-top:12px; }
+.coach-review { margin:18px 0 5px; border:1px solid var(--line); padding:14px 12px 2px; }
+.coach-grades { margin:10px 0 0; }
+.coach-grades button { min-height:46px; font-size:15px; }
+.coach-saved { padding:6px 10px; margin:12px 0 0; background:#102820; color:#a1ecc8; font-size:14px; border-radius:10px; }
+.coach-saved span { flex:1; }
+.advanced summary,.coach-card summary,#importDialog summary { cursor:pointer; padding:12px 0; min-height:44px; font-size:14px; }
+.coach-card select,.compact,.mode-chip,.close-btn,.analysis-picker select { min-height:44px; }
+.coach-line,.coach-log,.muted,.hint,.message { font-size:13px; line-height:1.55; }
+.coach-card details:has(.coach-log) { scroll-margin-top:70px; }
+.bottom-nav { width:min(720px,100%); grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; padding:6px 14px calc(6px + env(safe-area-inset-bottom)); background:#0d141a; }
+.nav { display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:8px 6px; border-radius:10px; font-size:15px; font-weight:700; color:#9baab5; }
+.nav.active { background:#152c32; color:#8bf4f0; }
+.nav span { font-size:20px; line-height:1; }
+#modeStrip { display:flex; flex-wrap:wrap; overflow:visible; gap:5px; }
+.mode-chip { font-size:13px; padding:8px 10px; }
+.analysis-picker { display:flex; justify-content:space-between; gap:12px; align-items:center; margin:0 0 14px; color:var(--muted); font-size:14px; }
+.analysis-picker select { color:var(--text); background:#111b22; border:1px solid var(--line); border-radius:10px; padding:6px 12px; font:inherit; font-size:16px; }
+.empty { padding:30px 18px; background:var(--card2); border:1px solid var(--line); border-radius:16px; }
+#saveView h3 { margin:0; font-size:18px; }
+.body-note { color:#c1ced6; margin:7px 0 14px; }
+.save-counts { display:grid; grid-template-columns:repeat(3,1fr); margin:16px 0 0; gap:12px; }
+.save-counts dt { font-size:13px; color:var(--muted); }
+.save-counts dd { font:700 23px/1.5 system-ui,sans-serif; font-variant-numeric:tabular-nums; margin:3px 0 0; }
+.wide { display:block; width:100%; min-height:46px; margin:11px 0 8px; }
+.backup-card #lastExport { margin:6px 0 20px; }
+.feedback { font-size:14px; line-height:1.6; color:#b6e7dd; padding:9px 12px; border:1px solid #274440; border-radius:10px; background:#11201e; margin:10px 0; overflow-wrap:anywhere; }
+#syncStatus { margin-top:0; }
+dialog { max-height:90vh; max-height:90dvh; overflow:auto; color:var(--text); }
+.dialog-head { align-items:center; }
+.close-btn { width:44px; }
+#importDialog details { border-top:1px solid var(--line); }
+#importDialog textarea,#backupText { min-height:96px; margin:8px 0; font-size:16px; }
+.advanced { padding-block:6px; }
+#saveView .advanced[open] { padding-bottom:14px; }
+@media (max-width:365px) { .mode-chip { padding-inline:8px; } .coach-grades { gap:4px; } }
+.coach-card summary,.advanced summary,#importDialog summary {
+  display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none;
+}
+summary::-webkit-details-marker { display:none; }
+.coach-card summary::after,.advanced summary::after,#importDialog summary::after {
+  content:""; flex:none; width:7px; height:7px; margin:0 4px;
+  border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg);
+}
+.coach-card details[open]>summary::after,.advanced[open]>summary::after,#importDialog details[open]>summary::after { transform:rotate(225deg); }
