@@ -1,0 +1,1344 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#11131b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>VICIOUS / MATCHUP DB</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="../icon-180.png"><style>
+:root{color-scheme:dark;--bg:#11131b;--panel:#1b1e2b;--line:#303449;--text:#f3f2fa;--muted:#a9adc1;--accent:#ba9afa;--green:#8be0be;--red:#ffaaaa}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,BlinkMacSystemFont,sans-serif}button,input,textarea,select{font:inherit;color:inherit}button,input,textarea,select{border:1px solid var(--line);border-radius:10px;background:var(--panel)}button{cursor:pointer;min-height:44px;padding:8px 12px}button:hover,button:focus-visible{border-color:var(--accent)}button.active{background:#382b55;border-color:var(--accent);color:#efe5ff}button.primary{background:var(--accent);color:#171020;font-weight:800;border:0}input,textarea,select{padding:10px 12px;width:100%;font-size:16px}textarea{min-height:100px;resize:vertical}a{color:var(--accent);overflow-wrap:anywhere}h1,h2,h3,p{margin:0}h2{font-size:23px;line-height:1.35}h3{font-size:16px;margin-bottom:8px}small,.muted{color:var(--muted)}.wrap{max-width:1140px;margin:auto;padding:16px max(14px,env(safe-area-inset-right)) 30px max(14px,env(safe-area-inset-left))}.header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:env(safe-area-inset-top)}.brand{font-weight:900;letter-spacing:.15em;font-size:20px}.brand b{color:var(--accent)}.sub{font-size:11px;letter-spacing:.13em;color:var(--muted)}.toolbar,.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.toolbar{margin:16px 0 10px}.toolbar input{flex:1;min-width:160px}.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.filters button{font-size:13px;min-height:40px}.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}.sidebar{display:grid;gap:7px}.entry{display:flex;text-align:left;align-items:center;gap:10px;width:100%;padding:11px 12px}.entry .num{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.entry .label{flex:1;font-weight:700;min-width:0}.rank{font-size:12px;color:var(--accent);border:1px solid #57456e;border-radius:6px;padding:1px 6px}.star{color:#f6d38d}.detail{min-width:0}.panel{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel);margin-bottom:12px}.hero{border-top:3px solid var(--accent)}.eyebrow{font-size:11px;color:var(--accent);letter-spacing:.13em;font-weight:800}.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.hero-top button{flex-shrink:0}.tabs{margin:12px 0}.tabs button{flex:1;white-space:nowrap}.cue{border-left:3px solid var(--accent);padding:9px 12px;margin:9px 0;background:#262239;border-radius:0 8px 8px 0;font-weight:700;font-size:17px}.key{font-size:13px;color:var(--green);margin-top:12px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.box{padding:12px;border:1px solid var(--line);border-radius:10px}.box.red h3{color:var(--red)}.box.green h3{color:var(--green)}ul{padding-left:20px;margin:5px 0}li{margin:5px 0}.weapon{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;border-top:1px solid var(--line);padding:11px 0}.weapon p{grid-column:1/-1;color:var(--muted)}.weapon b{font-size:15px}.weapon span{font-size:12px;color:var(--accent);text-align:right}.mission{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}.mission input{width:20px;height:20px;margin-top:3px;accent-color:var(--accent);flex:none}.progress{height:7px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 12px}.progress i{display:block;height:100%;background:var(--green)}.note{border-top:1px solid var(--line);padding:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}.note .actions{justify-content:space-between}.note button{font-size:12px;min-height:36px}.hidden,[hidden]{display:none!important}.mobile-back{display:none}.status{min-height:1.5em;color:var(--green);font-size:12px}.dialog{width:min(620px,94vw);max-height:90%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;color:var(--text);padding:18px}.dialog::backdrop{background:#000a}.dialog label{display:block;margin:12px 0 4px;font-weight:600}.dialog .actions{margin-top:14px}.notice{font-size:12px;color:var(--muted);margin-top:10px}.empty{padding:20px;text-align:center;color:var(--muted)}.list-head{font-size:12px;color:var(--muted);padding:0 4px}.section-title{display:flex;justify-content:space-between;align-items:center;gap:8px}.detail .panel:last-child{margin-bottom:0}.footer{margin-top:18px;color:var(--muted);font-size:12px}.badge{font-size:12px;background:#272b3b;padding:3px 8px;border-radius:6px;display:inline-block;margin:5px 4px 0 0}.pair{color:var(--green)}
+@media(max-width:700px){.layout{display:block}.sidebar{grid-template-columns:1fr 1fr}.list-head{grid-column:1/-1}.layout:not(.opened) .detail{display:none}.layout.opened .sidebar{display:none}.layout.opened .mobile-back{display:inline-flex;margin-bottom:10px}.grid2{grid-template-columns:1fr}.brand{font-size:17px}.wrap{padding-top:12px}.entry{padding:9px;gap:5px;min-height:64px}.entry .label{font-size:14px}.hero-top h2{font-size:21px}.panel{padding:13px}.tabs button{padding:6px 8px;font-size:14px}.header button{font-size:13px}.toolbar{margin-top:12px}.filters{gap:5px}.filters button{padding:5px 9px}.cue{font-size:16px}}@media(max-width:350px){.sidebar{grid-template-columns:1fr}.tabs button{font-size:12px}.brand{font-size:15px}}@media print{.header,.toolbar,.filters,.sidebar,.tabs,.mobile-back,.footer,button,.status{display:none!important}.layout{display:block}.detail{display:block!important}body,.panel{background:white;color:black}.panel{border-color:#ccc}.cue{background:#eee;color:black}}
+</style></head><body><main class="wrap"><header class="header"><div><div class="brand"><b>VICIOUS</b> / MATCHUP</div><div class="sub">INFINITE BOOST · PERSONAL DATABASE · v1.1</div></div><button id="settings" type="button">管理 ⚙</button></header><div class="toolbar"><input id="search" type="search" placeholder="機体名・略称・武装を検索" aria-label="対策検索"><button id="add" type="button">＋追加</button></div><div class="filters" id="filters" aria-label="絞り込み"></div><div class="status" id="status" role="status"></div><div class="layout" id="layout"><nav class="sidebar" id="list" aria-label="機体一覧"></nav><section class="detail" id="detail" aria-live="polite"><button class="mobile-back" id="back" type="button">← 一覧に戻る</button><div id="view"></div></section></div><footer class="footer">v1.1 · 18機＋1ペア / 12月5日追加研究。旧10件は従来メモ、新9件は現行Wiki照合。相性は未実機検証。端末内保存／JSONバックアップ対応。</footer></main>
+<dialog class="dialog" id="editor"><form id="editForm"><h2 id="editTitle">対策を追加</h2><label for="ename">機体名</label><input id="ename" required maxlength="80"><label for="ealias">略称（読点区切り）</label><input id="ealias" maxlength="200"><label for="ecost">区分</label><select id="ecost"><option value="3000">3000</option><option value="2500">2500</option><option value="2000">2000</option><option value="1500">1500</option><option value="pair">ペア</option><option value="other">その他</option></select><label for="erank">研究優先度</label><select id="erank"><option>S</option><option>A+</option><option>A</option><option>B</option><option>未評価</option></select><label for="ecues">試合前確認（1行1項目）</label><textarea id="ecues" required></textarea><label for="eplan">勝ち筋・立ち回り</label><textarea id="eplan"></textarea><label for="eng">変形NG（1行1項目）</label><textarea id="eng"></textarea><label for="eok">攻め時（1行1項目）</label><textarea id="eok"></textarea><label for="ew">警戒武装（各行：武装名 | 仕様 | 対策）</label><textarea id="ew"></textarea><label for="eoki">起き攻め・被起き攻め</label><textarea id="eoki"></textarea><label for="emissions">練習ミッション（1行1項目）</label><textarea id="emissions"></textarea><label for="esources">参考URL（1行1件）</label><textarea id="esources"></textarea><div class="actions"><button class="primary" type="submit">保存</button><button id="cancelEdit" type="button">キャンセル</button></div></form></dialog>
+<dialog class="dialog" id="manage"><h2>データ管理</h2><p class="notice">お気に入り・実戦メモ・対策の編集・ミッション達成状況はこのブラウザに保存されます。機種変更や更新前にバックアップしてください。</p><div class="actions"><button id="export" type="button">JSON書き出し</button><button id="import" type="button">JSON読み込み</button><input type="file" id="file" accept="application/json,.json" hidden><button id="reset" type="button">初期化</button><button id="closeManage" type="button">閉じる</button></div><p class="notice">読み込みは既存のローカルデータを置き換えます。初期化すると追加・編集したデータも消えます。</p></dialog>
+<script>
+const base=[
+ {
+  "id": "001",
+  "name": "カルラ",
+  "aliases": [
+   "ブラックナイトスコード カルラ",
+   "BKSK"
+  ],
+  "cost": "3000",
+  "rank": "S",
+  "cues": [
+   "ミサイルは警告直後でなく発射に合わせて誘導切り",
+   "強化中特格の間合いに入らない",
+   "通常時に相方とダウンを取る"
+  ],
+  "plan": "強化中は距離を保ち、通常時に試合を動かす。強化中特格は2発持ちなので1回で安心しない。ドラグーンの盾めくりにも注意。",
+  "ng": [
+   "ミサイル警告中・弾が残る",
+   "強化カルラに近距離で見られる",
+   "ダブロ中"
+  ],
+  "ok": [
+   "強化終了・ミサイル処理後",
+   "強化中特格2発消費後、距離とロックが許す",
+   "相方がダウンを取った"
+  ],
+  "weapons": [
+   {
+    "name": "サブ：ジグラート",
+    "spec": "展開15秒／装填15秒（旧メモ）",
+    "tip": "警告から約1.5秒で発射という旧メモ。発射後の誘導切りを検証。"
+   },
+   {
+    "name": "強化中特格",
+    "spec": "2発・撃ち切り5秒",
+    "tip": "接近＋ドラグーン。SA派生・跳び上がり・照射を警戒。"
+   },
+   {
+    "name": "強化中射CS",
+    "spec": "CS2秒・130",
+    "tip": "変形特格終了後の硬直を狙われない。"
+   },
+   {
+    "name": "レバ特射：シヴァ",
+    "spec": "1発・消滅後6秒",
+    "tip": "使用後も他武装を確認。"
+   }
+  ],
+  "oki": "通常時のダウンから起き攻め。強化中は深追いしない。盾をめくられる状況に注意。",
+  "missions": [
+   "ミサイル警告直後に反射ステップしない",
+   "強化中特格持ちに近距離攻め変形しない",
+   "通常時に相方とダウンを取る"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/778.html",
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/777.html"
+  ],
+  "initial": []
+ },
+ {
+  "id": "002",
+  "name": "エクスプロージョン",
+  "aliases": [
+   "エクプロ",
+   "N-EXTREMEガンダム エクスプロージョン"
+  ],
+  "cost": "3000",
+  "rank": "A+",
+  "cues": [
+   "Nサブを回避し終えるまで攻めない",
+   "急接近・フワ格を上昇だけで避けない",
+   "火柱を無視して密着しない"
+  ],
+  "plan": "Nサブで回避を強制されてから格闘で取られる展開を拒否する。疑似タイより2on2。",
+  "ng": [
+   "Nサブに追われる",
+   "前横特射持ちに近距離で見られる",
+   "壁際・敵覚醒"
+  ],
+  "ok": [
+   "Nサブ処理後かつ急接近消費後",
+   "相方がロックを引いた",
+   "火柱消滅後"
+  ],
+  "weapons": [
+   {
+    "name": "Nサブ：包囲ファンネル",
+    "spec": "1発・5秒",
+    "tip": "後方BDで範囲外に逃げる。ダウンで消滅。"
+   },
+   {
+    "name": "前横特射：急接近",
+    "spec": "1発・7秒",
+    "tip": "接近前に距離。格闘移行を見てステップ。"
+   },
+   {
+    "name": "BD格：フワ格",
+    "spec": "無制限",
+    "tip": "上方向への追従が強い。"
+   },
+   {
+    "name": "後特射：火柱",
+    "spec": "1発・8秒／持続約4秒",
+    "tip": "設置が消えるまで待つかロック替え。"
+   },
+   {
+    "name": "N特射：ファイヤー",
+    "spec": "1発・6秒",
+    "tip": "単発ダウン、ロアやバリアを過信しない。"
+   }
+  ],
+  "oki": "火柱とファイヤーを警戒。起き攻めを無理に完遂しない。被起き攻めは離脱優先。",
+  "missions": [
+   "Nサブを避け切る",
+   "フワ格を上昇だけで拒否しない",
+   "火柱が消えるまで密着しない"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/278.html"
+  ],
+  "initial": []
+ },
+ {
+  "id": "003",
+  "name": "ハイネ運命",
+  "aliases": [
+   "ハイネ",
+   "デスティニーガンダム（ハイネ機）",
+   "ハイネデスティニー"
+  ],
+  "cost": "2500",
+  "rank": "A+",
+  "cues": [
+   "残像持ちに近距離変形しない",
+   "フワ格に上昇逃げを決め打ちしない",
+   "盾タックルの残りを確認"
+  ],
+  "plan": "残像を接近に使わせるよう遠めの中距離で引き撃ち。降りテクがないので着地を狙う。残像1回で枯渇とは限らない。",
+  "ng": [
+   "残像持ちに近距離で見られる",
+   "盾タックルで接近中",
+   "ブメの間合い・敵覚醒"
+  ],
+  "ok": [
+   "残像を大量消費し着地を狙える",
+   "実体盾破壊後",
+   "相方がロックを引いている"
+  ],
+  "weapons": [
+   {
+    "name": "特射：残像",
+    "spec": "初動N50／レバ60、追加入力10、着地後最大7秒（旧メモ）",
+    "tip": "早めに水平距離を確保。"
+   },
+   {
+    "name": "残像特射派生：フワ格",
+    "spec": "残像から派生",
+    "tip": "上下追従が強い。格闘移行にステップ。"
+   },
+   {
+    "name": "前格・BD格：盾タックル",
+    "spec": "耐久100／CT3秒＋15秒",
+    "tip": "射撃・プレッシャーを防ぐ。盾破壊時無敵に注意。横鞭迎撃は未検証。"
+   },
+   {
+    "name": "サブ：ブーメラン",
+    "spec": "1発・戻り後2秒",
+    "tip": "ハの字。横逃げ、戻り、タックルキャンセルを警戒。"
+   },
+   {
+    "name": "特格：アシスト",
+    "spec": "2発・消滅後12秒",
+    "tip": "アシスト処理後の接近にも注意。"
+   }
+  ],
+  "oki": "盾がある時はロアを過信しない。メイン盾固めを軸に、ブメ・タックルに注意。被起き攻めは相方側へ離脱。",
+  "missions": [
+   "残像持ちに近距離変形しない",
+   "残像フワ格をステップで処理",
+   "盾の有無を見て起き攻めを判断"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/366.html"
+  ],
+  "initial": []
+ },
+ {
+  "id": "004",
+  "name": "ガンダムDX",
+  "aliases": [
+   "DX",
+   "ダブルエックス",
+   "ガンダムダブルエックス"
+  ],
+  "cost": "3000",
+  "rank": "S",
+  "cues": [
+   "変形ミサイルは誘導切り",
+   "変形特射・MSサブに正面変形しない",
+   "起き攻めは高さでなく横鞭の射程外から"
+  ],
+  "plan": "長期変形射撃戦はDXの降りテクが強い。相方のダウンや着地を使い短く攻める。横鞭を追加後の自衛を過小評価しない。",
+  "ng": [
+   "変形ミサイルが残る",
+   "変形DXと軸が合う",
+   "MSサブ持ちに近距離で見られる",
+   "覚醒DXに狙われる"
+  ],
+  "ok": [
+   "変形特射・MSサブを消費させた",
+   "降りテク消費後の着地",
+   "相方がダウンを取ったが横鞭の射程外を維持できる"
+  ],
+  "weapons": [
+   {
+    "name": "変形サブ：ミサイル",
+    "spec": "2発・秒数未確認",
+    "tip": "横移動だけに頼らず誘導切り。"
+   },
+   {
+    "name": "変形特射：突撃連射",
+    "spec": "1発",
+    "tip": "急接近と幅広ビーム3連射。"
+   },
+   {
+    "name": "MSサブ：一斉射撃",
+    "spec": "2発・撃ち切り7秒",
+    "tip": "1発で安心しない。"
+   },
+   {
+    "name": "変形特格：急速解除",
+    "spec": "1発",
+    "tip": "本体落下とGファルコンの攻撃が並行。"
+   },
+   {
+    "name": "後格：Gハンマー（横鞭）",
+    "spec": "無制限・90（旧メモ）",
+    "tip": "発生・上下銃口が強い。真上から密着しない。"
+   },
+   {
+    "name": "特射・覚醒技：サテライト",
+    "spec": "特射各15秒（旧メモ）",
+    "tip": "曲げ照射・爆風盾めくりに注意。"
+   }
+  ],
+  "oki": "斜め上でも水平距離を残す。横鞭の射程外からMSメイン、空振り誘い、相方とのダブロを検証。ロアで潰せるかは未検証。",
+  "missions": [
+   "変形ミサイルの誘導切りを徹底",
+   "横鞭の間合い外から起き攻めする",
+   "真上を取っただけで密着しない"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/154.html",
+   "https://note.com/bold_myrtle4837/n/n3cf2f32235ce"
+  ],
+  "initial": [
+   {
+    "text": "本人の実戦知見：上を取って攻める時にDXの横鞭を食らう。横鞭で起き攻めが非常に難しい。",
+    "date": "2026-11-29"
+   }
+  ]
+ },
+ {
+  "id": "005",
+  "name": "ミカエリス",
+  "aliases": [
+   "ミカ",
+   "ミカエリス"
+  ],
+  "cost": "2500",
+  "rank": "S",
+  "cues": [
+   "有線武装は2回目まで回避",
+   "右腕が付いていたらアンチドート警戒",
+   "疑似タイで追い回さない"
+  ],
+  "plan": "有線武装で時間差攻撃され、降りテクでブースト不利を作られる。飛んでいる腕の攻撃が終わってから攻める。",
+  "ng": [
+   "有線武装が自機を追っている",
+   "BMGで追われている",
+   "格CSがある可能性のある近距離",
+   "ダブロ"
+  ],
+  "ok": [
+   "2回目の攻撃まで処理した",
+   "右腕射出中（回収に注意）",
+   "相方がロックを引く・ダウンを取る"
+  ],
+  "weapons": [
+   {
+    "name": "メイン：BMG",
+    "spec": "120発・撃ち切り5秒",
+    "tip": "継続射撃、変形特格枯渇後の追撃を警戒。"
+   },
+   {
+    "name": "N特射：捕縛",
+    "spec": "1発・戻り後4秒",
+    "tip": "再取り付き。2回目までブーストを残す。"
+   },
+   {
+    "name": "レバ特格：ドリル",
+    "spec": "1発・戻り後6秒",
+    "tip": "再追従・銃口補正かかり直しを警戒。"
+   },
+   {
+    "name": "格CS：アンチドート",
+    "spec": "チャージ式",
+    "tip": "右腕射出中は使用不可。回収可能。ロア相性未検証。"
+   },
+   {
+    "name": "N特格：突撃",
+    "spec": "レバ特格と共有",
+    "tip": "近距離迎撃に注意。"
+   },
+   {
+    "name": "サブ：アシスト",
+    "spec": "5発・消滅後14秒",
+    "tip": "降りテクと連動する。"
+   }
+  ],
+  "oki": "右腕状態を確認し、アンチドートがない時間に攻める候補。ダウン後も敵相方ロックを確認。",
+  "missions": [
+   "ドリルの2回目に被弾しない",
+   "腕の攻撃が終わってから変形",
+   "起き攻め前に右腕確認"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/792.html",
+   "https://www.dragonicfighter.net/entry/2026/11/23/075522"
+  ],
+  "initial": []
+ },
+ {
+  "id": "006",
+  "name": "アシュタロンHC",
+  "aliases": [
+   "アシュタロン",
+   "ガンダムアシュタロン・ハーミットクラブ",
+   "兄さん"
+  ],
+  "cost": "2500",
+  "rank": "S",
+  "cues": [
+   "兄付き3wayゲロビと後格拡散弾を警戒",
+   "兄が不在なら攻め時候補",
+   "変形横サブで巡航を狙う仮説を検証"
+  ],
+  "plan": "逃走力と迎撃力は別。上級者の「取りやすい」は変形巡航への横サブ、MS近距離の弱さ、兄不在、解除先の予測などが候補。本人の意図は未確認。",
+  "ng": [
+   "変形サブが残り同高度で軸が合う",
+   "後格拡散弾の間合い",
+   "兄の突撃が残る"
+  ],
+  "ok": [
+   "変形サブ・後格の攻撃終了",
+   "兄が別武装に出ている",
+   "相方がダウンを取った・ロックを引いた"
+  ],
+  "weapons": [
+   {
+    "name": "変形サブ：3wayゲロビ",
+    "spec": "1発・12秒",
+    "tip": "同高度横移動に注意。兄不在では中央照射なし。"
+   },
+   {
+    "name": "後格：急速変形＋拡散弾",
+    "spec": "1発・着地後7秒",
+    "tip": "初動誘導切り。兄不在時は拡散弾なし。"
+   },
+   {
+    "name": "変形特射：移動連射",
+    "spec": "1発・4秒",
+    "tip": "本体3連射と兄の時間差突撃。"
+   },
+   {
+    "name": "横特格：横鞭",
+    "spec": "無制限",
+    "tip": "発生・射程が弱点とされるが、虹ステアメキャンに注意。"
+   },
+   {
+    "name": "変形特格：解除",
+    "spec": "無制限",
+    "tip": "誘導切り後の移動先・着地を狙う。"
+   },
+   {
+    "name": "ヴァサーゴ連動",
+    "spec": "消滅後1秒（旧検証）",
+    "tip": "MSサブ・後格・変形サブ・変形特射で共有。"
+   }
+  ],
+  "oki": "後格を誘ってから次の択。兄不在のタイミング、横鞭の間合い、変形横サブによる逃走狩りを検証。逃げられたら深追いしない。",
+  "missions": [
+   "3wayゲロビと軸を合わせない",
+   "兄が不在の時間を確認",
+   "変形横サブで巡航・解除後を検証"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/771.html",
+   "https://www.dragonicfighter.net/entry/2026/09/04/125018"
+  ],
+  "initial": [
+   {
+    "text": "上級者の発言：「アシュタロンは取りやすい」。理由は本人に未確認。",
+    "date": "2026-11-29"
+   }
+  ]
+ },
+ {
+  "id": "007",
+  "name": "ターンX",
+  "aliases": [
+   "ターンx",
+   "TX",
+   "ターンエックス"
+  ],
+  "cost": "3000",
+  "rank": "A+",
+  "cues": [
+   "バンデットは取り付き後に誘導切り",
+   "横特格の間合いで変形しない",
+   "覚醒中は取り返しにいかない"
+  ],
+  "plan": "バンデットで回避を強制した後の横特・移動ゲロビが本命。攻撃を処理したら相方と攻める。",
+  "ng": [
+   "バンデットが追従中",
+   "横特格間合いで見られる",
+   "移動ゲロビと軸が合う",
+   "敵覚醒"
+  ],
+  "ok": [
+   "バンデット・移動ゲロビを消費",
+   "分離攻撃の誘導切り後（手動回収注意）",
+   "相方がダウンを取った"
+  ],
+  "weapons": [
+   {
+    "name": "格CS：バンデット",
+    "spec": "1発・10秒／CS2.5秒",
+    "tip": "接近停止後の攻撃に合わせステBD。"
+   },
+   {
+    "name": "横特格：回り込み照射",
+    "spec": "無制限",
+    "tip": "上下追従。密着は回り込みが必要、オバヒ不可。"
+   },
+   {
+    "name": "サブ：移動ゲロビ",
+    "spec": "1発・7秒",
+    "tip": "早めに横BD・ステBDで軸を外す。"
+   },
+   {
+    "name": "射CS1：核",
+    "spec": "1出撃1回",
+    "tip": "爆風・起き攻め拒否に注意。"
+   },
+   {
+    "name": "特射：分離攻撃",
+    "spec": "1発・回収後5秒",
+    "tip": "時間差攻撃。分離中の本体は攻撃が制限される。"
+   },
+   {
+    "name": "後格：アンカー／前特格",
+    "spec": "無制限",
+    "tip": "正面密着・ロアへの迎撃注意。"
+   }
+  ],
+  "oki": "密着付近は横特格が機能しづらい仮説。ただしアンカー・前特格・後特格には注意。メイン盾固めから検証。",
+  "missions": [
+   "バンデットの誘導切りを遅らせる",
+   "横特格の間合いで変形しない",
+   "覚醒中の被弾後に取り返しに行かない"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/120.html",
+   "https://note.com/kaniki0730/n/nc49f3013f314"
+  ],
+  "initial": []
+ },
+ {
+  "id": "008",
+  "name": "ペーネロペー",
+  "aliases": [
+   "ペネ",
+   "オデュッセウス",
+   "オデュ",
+   "ペーネロペ"
+  ],
+  "cost": "3000",
+  "rank": "A+",
+  "cues": [
+   "ペネが上がったら横に逃げる",
+   "見えなくなったらロック替えで視界確保",
+   "オデュ時に相方と稼ぐ"
+  ],
+  "plan": "上を取られてからの反撃より、水平距離を作って視界・着地を回復。ペネは特格に誘導切りがない。耐久450以下でオデュ、再換装後は維持（旧メモ）。",
+  "ng": [
+   "真上を取られて爆撃される",
+   "取り付き・連動ミサイルが残る",
+   "敵覚醒"
+  ],
+  "ok": [
+   "ミサイル処理後",
+   "爆撃失敗・特格の移動先",
+   "オデュ時に相方とダブロ"
+  ],
+  "weapons": [
+   {
+    "name": "メイン：BR＋ミサイル",
+    "spec": "10発・常時3秒",
+    "tip": "BR回避後の強誘導ミサイルに注意。"
+   },
+   {
+    "name": "後格：ミサイル",
+    "spec": "1発・7秒",
+    "tip": "ステBDで誘導切り。"
+   },
+   {
+    "name": "サブ：ファンネルミサイル",
+    "spec": "3発・撃ち切り9秒",
+    "tip": "取り付き攻撃が残る間は変形しない。"
+   },
+   {
+    "name": "横特射：3wayゲロビ",
+    "spec": "2発・常時12秒／Nと共有",
+    "tip": "同高度の横移動を警戒。"
+   },
+   {
+    "name": "特格：特殊移動",
+    "spec": "2発・CT3秒＋5秒",
+    "tip": "誘導切りなし、オバヒ不可。N格派生の上下追従に注意。"
+   },
+   {
+    "name": "オデュ特格：ゲロビ",
+    "spec": "1発・220（旧メモ）",
+    "tip": "弱体形態でも油断しない。"
+   }
+  ],
+  "oki": "被上取り：一瞬ロック替え→レーダー確認→MSステBDで相方側へ水平移動→再ロックして着地。ブースト不足なら盾も候補。高跳び・ロア迎撃を決め打ちしない。確定ルートではない。",
+  "missions": [
+   "特格上昇を見たら横へ逃げる",
+   "真上で視界を失ったらロック替え",
+   "オデュ時に相方と攻める"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/104.html",
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/179.html",
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/170.html"
+  ],
+  "initial": [
+   {
+    "text": "本人の実戦知見：ペネに上を取られるとカメラで何をされているか分からず、降りテクもなく苦しい。",
+    "date": "2026-11-30"
+   }
+  ]
+ },
+ {
+  "id": "009",
+  "name": "ガンダム・バエル",
+  "aliases": [
+   "バエル",
+   "ガンダムバエル"
+  ],
+  "cost": "3000",
+  "rank": "S",
+  "cues": [
+   "特射持ちに近距離攻め変形しない",
+   "後特格のSAに迎撃を決め打ちしない",
+   "相方から孤立しない"
+  ],
+  "plan": "特射からの強化格闘を回避して着地前の隙を狙う。拘束コンボから2対1を作らせない。",
+  "ng": [
+   "特射が残り近中距離で見られる",
+   "アシスト追従中",
+   "敵覚醒・孤立"
+  ],
+  "ok": [
+   "特射からの攻撃回避後、着地前",
+   "後特格消費後",
+   "相方がダウン・クロスを作る"
+  ],
+  "weapons": [
+   {
+    "name": "特射：特殊移動",
+    "spec": "1発・着地後装填",
+    "tip": "初動・追加入力に誘導切り。格闘への移行を見てステップ。"
+   },
+   {
+    "name": "特射→横格",
+    "spec": "追従強化",
+    "tip": "誘導切り後の迎撃、MS特格の横判定は検証候補。"
+   },
+   {
+    "name": "後特格：SA突進",
+    "spec": "弾数制・秒数未確認",
+    "tip": "射撃・鞭・ロアを過信しない。回避・盾。"
+   },
+   {
+    "name": "メイン：電磁砲",
+    "spec": "2発・撃ち切り",
+    "tip": "短射程の強よろけ。単純な後方BDに注意。"
+   },
+   {
+    "name": "レバサブ：アシスト",
+    "spec": "1発・消滅後5秒",
+    "tip": "アシストと本体の挟撃を警戒。"
+   },
+   {
+    "name": "BD格／特射派生",
+    "spec": "フワ格・カウンター等",
+    "tip": "上昇だけに頼らない。"
+   }
+  ],
+  "oki": "後特格を吐かせてからメイン盾固め等を検証。MS特格は正面判定がない点に注意。ロア対SA突進は未検証。",
+  "missions": [
+   "特射を回避してから攻める",
+   "後特格に迎撃を決め打ちしない",
+   "相方の援護圏を維持する"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/74.html",
+   "https://note.com/like_tulip3661/n/n09ce32028bc0"
+  ],
+  "initial": []
+ },
+ {
+  "id": "010",
+  "name": "DX＋ミカエリス",
+  "aliases": [
+   "DXミカエリス",
+   "ダブルエックス ミカ",
+   "DX ミカエリス",
+   "ペア"
+  ],
+  "cost": "pair",
+  "rank": "S",
+  "cues": [
+   "ダブロ中は攻撃より生存",
+   "相方と横幅を作り、援護圏を維持",
+   "片方のロックが外れたら短く攻める"
+  ],
+  "plan": "両機の降りテクと時間差攻撃に付き合わない。DX優先監視、ミカエリスを無理に追わない案。相方が取ったダウンから起き攻め。どちらを攻めるかは耐久・ロック・相方次第。",
+  "ng": [
+   "2機に近距離で見られている",
+   "ミカの腕が残る",
+   "DX変形接近中"
+  ],
+  "ok": [
+   "片方のロックが外れた",
+   "相方がダウンを取った",
+   "敵が孤立し短く攻められる"
+  ],
+  "weapons": [
+   {
+    "name": "DX：変形ミサイル・突撃連射",
+    "spec": "DX個別対策参照",
+    "tip": "誘導切り、軸を外し距離確保。"
+   },
+   {
+    "name": "ミカエリス：有線武装",
+    "spec": "ミカ個別対策参照",
+    "tip": "2回目まで処理。"
+   },
+   {
+    "name": "DX：横鞭／ミカ：格CS",
+    "spec": "無制限／チャージ",
+    "tip": "起き攻めで密着しない。右腕と敵相方ロックを確認。"
+   }
+  ],
+  "oki": "ダウンを取った後、もう一方のロックがこちらなら無理に起き攻めしない。ダブロで耐え、相方のダウンを起点に切り替える。相方の機体・実戦映像未確認。",
+  "missions": [
+   "ダブロ中に無理な変形をしない",
+   "相方の援護圏から外れない",
+   "相方が取ったダウンから安全に攻める"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/154.html",
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/792.html"
+  ],
+  "initial": [
+   {
+    "text": "本人の実戦知見：DX＋ミカエリスにくっつかれるとやることがない。",
+    "date": "2026-12-04（収録日）"
+   }
+  ]
+ },
+ {
+  "id": "011",
+  "name": "モビルドールメイ",
+  "aliases": [
+   "メイ",
+   "ウォドム",
+   "ウォドムポッド+",
+   "ウォドムポッドプラス",
+   "MDメイ"
+  ],
+  "cost": "2500",
+  "rank": "S",
+  "cues": [
+   "横サブの射撃バリアに正面から弾を重ねない",
+   "特格の連携攻撃・BD格のフワ格を警戒",
+   "降りテクの追いかけっこをせず相方側へ"
+  ],
+  "plan": "【2026/12/05 Wiki確認・戦術は未実機検証】ウォドムポッド+から格CSで一方通行換装。メイ時は高機動・短めの赤ロック・降りテクを用いて追い回す。変形の初動と終了を射CSや特格に取られないよう、相手が見ている時はMSで回避。メイの射撃バリアを正面射撃で突破するのではなく、横からの射線かバリア終了を利用する。ウォドム時は大きな本体を相方と狙うがバリアと換装を確認する。",
+  "ng": [
+   "横サブのシールドが展開している",
+   "特格持ちのメイに近距離で見られている",
+   "BD格の上下追従圏・ダブロ"
+  ],
+  "ok": [
+   "シールド投擲の判定が消え、特格の攻撃も終了",
+   "相方がロックを引いている",
+   "相方がダウンを取り、敵相方の援護が届かない"
+  ],
+  "weapons": [
+   {
+    "name": "N/横サブ：ビームシールド",
+    "spec": "共有1発・射撃バリア付き",
+    "tip": "横サブは移動しながら2枚投げる。盾が残っている間は正面射撃を過信しない。"
+   },
+   {
+    "name": "特格：ウォドム連携",
+    "spec": "1発・照射/掴み派生",
+    "tip": "突進にビーム・ミサイルが伴う。派生まで考えて軸をずらし、追撃を急がない。"
+   },
+   {
+    "name": "射CS：高出力",
+    "spec": "120・単発強制ダウン",
+    "tip": "変形を解除した後の硬直や着地を狙われる。"
+   },
+   {
+    "name": "後格：サークルシールド",
+    "spec": "1発・161",
+    "tip": "多段から爆破。正面密着や着地で警戒。"
+   },
+   {
+    "name": "BD格／前格",
+    "spec": "無制限・フワ格／高発生",
+    "tip": "上昇だけで逃げない。前格に近距離格闘を決め打ちしない。"
+   },
+   {
+    "name": "特射：コアガンダムII",
+    "spec": "1発・形態共通",
+    "tip": "狙撃・BMG・突撃の択。落下と合わせた時間差に注意。"
+   }
+  ],
+  "oki": "メイのサブ・特格を確認し、メインを射撃バリアに吸わせ続けない。盾固めから横方向の逃げを狙う案。BD格による上下追従もあり、真上が安全とは限らない。",
+  "missions": [
+   "シールド投擲を避けてから攻める",
+   "メイに見られたまま近距離変形しない",
+   "特格を使わせ相方とダウンを取る"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/707.html",
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/710.html",
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/711.html"
+  ],
+  "initial": []
+ },
+ {
+  "id": "012",
+  "name": "天ミナ",
+  "aliases": [
+   "アマツミナ",
+   "天ミナ",
+   "金枠ミナ",
+   "アストレイゴールドフレーム天ミナ",
+   "ゴールドフレーム天ミナ"
+  ],
+  "cost": "2500",
+  "rank": "S",
+  "cues": [
+   "ミラコロから格闘に移る瞬間をステップ",
+   "Nサブの鈍足・横サブのワイヤーを警戒",
+   "吸収格闘を受けた後に取り返しに行かない"
+  ],
+  "plan": "【2026/12/05 Wiki確認・戦術は未実機検証】ミラージュコロイドの接近と左右を塞ぐワイヤーで回避を強要し、耐久吸収でダメージレースを有利にする。特射には追加入力・派生があるため初動だけで安心しない。相方の射線が通る場所に水平移動し、格闘移行を回避する。鈍足を受けたら攻めより離脱。",
+  "ng": [
+   "ミラコロが接近中・派生未確認",
+   "ワイヤーが横方向を塞いでいる",
+   "鈍足中・相方から孤立"
+  ],
+  "ok": [
+   "ミラコロからの全攻撃を回避した",
+   "ワイヤーの判定が消えた",
+   "相方がダウンを取った"
+  ],
+  "weapons": [
+   {
+    "name": "特射：ミラージュコロイド",
+    "spec": "1発・射撃/サブ/特射/前格派生",
+    "tip": "再突撃や側転、前格派生まで警戒。格闘移行時のステップを検証。"
+   },
+   {
+    "name": "Nサブ：トツカノツルギ投擲",
+    "spec": "1発・100・鈍足",
+    "tip": "足を奪われると変形後の逃げも難しい。弾道を見て回避。"
+   },
+   {
+    "name": "前後/横サブ：マガノシラホコ",
+    "spec": "共有1発・ワイヤー",
+    "tip": "左右への移動を制限する。安易な横BDではなく配置を確認。"
+   },
+   {
+    "name": "N/横特格：耐久吸収",
+    "spec": "無制限・N20〜60／横40回復",
+    "tip": "ダウン拾い・回り込み。カット可能なら早めに、無理なら次の展開を優先。"
+   },
+   {
+    "name": "BD格：ジャンプ斬り",
+    "spec": "無制限・フワ格",
+    "tip": "上昇で逃げ切れると考えない。"
+   },
+   {
+    "name": "後特格：カウンター",
+    "spec": "無制限",
+    "tip": "起き攻めで格闘の決め打ちを避ける。"
+   }
+  ],
+  "oki": "ワイヤーとミラコロの状態を確認。格闘カウンターがあるのでメインで動かす択を優先し、無理に格闘を振らない。吸収で取り返されるリスクを小さくする。",
+  "missions": [
+   "ミラコロ初動ではなく格闘移行を見て回避",
+   "鈍足投擲に被弾しない",
+   "吸収格闘の後に焦って反撃しない"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/269.html"
+  ],
+  "initial": []
+ },
+ {
+  "id": "013",
+  "name": "ダークハウンド",
+  "aliases": [
+   "DH",
+   "ダクハ",
+   "AGE-2ダークハウンド",
+   "ガンダムAGE-2 ダークハウンド",
+   "ダークハウンド"
+  ],
+  "cost": "2500",
+  "rank": "S",
+  "cues": [
+   "変形突撃の格闘派生と解除まで確認",
+   "ブメと横サブアンカーの範囲に入らない",
+   "BMGに追われる時はMSで回避し相方側へ"
+  ],
+  "plan": "【2026/12/05 Wiki確認・戦術は未実機検証】BMG・追従アシスト・ブーメランで動きを制限し、急速変形から突撃と誘導切り解除で攻防を繰り返す。変形機同士の近距離旋回戦に付き合わない。突撃からの落下を見て次の弾を送るが、誘導切り前の弾を過信しない。12/9以降の調整内容は本データに未反映。",
+  "ng": [
+   "変形N/横特格で接近される",
+   "後格ブメが飛行中",
+   "アンカー間合い・ダブロ"
+  ],
+  "ok": [
+   "突撃の派生と解除後の射撃まで処理",
+   "相方がロックを引く",
+   "ブメとアンカーを消費し、敵相方のカットがない"
+  ],
+  "weapons": [
+   {
+    "name": "メイン：ドッズガン",
+    "spec": "120発・BMG最大15連射",
+    "tip": "長時間変形して引っ掛からない。回避用ブーストを残す。"
+   },
+   {
+    "name": "変形N/横特格：突撃連射",
+    "spec": "1発・格闘/誘導切り解除派生",
+    "tip": "正面だけでなく回り込みもある。突撃後の派生を見る。"
+   },
+   {
+    "name": "後格：ビームサーベル投擲",
+    "spec": "1発・ブーメラン",
+    "tip": "往復軌道を確認し、避けた直後に突っ込まない。"
+   },
+   {
+    "name": "N/横サブ：アンカー",
+    "spec": "共有1発・横は短距離横鞭",
+    "tip": "射程外から射撃。近距離の横移動や密着格闘を決め打ちしない。"
+   },
+   {
+    "name": "後サブ：カウンター",
+    "spec": "無制限",
+    "tip": "格闘を重ねる起き攻めに注意。"
+   },
+   {
+    "name": "格CS：追従アシスト／特射",
+    "spec": "CS／特射1発",
+    "tip": "BMGへの連動と狙撃・突撃の重なりに注意。"
+   }
+  ],
+  "oki": "ブメと横アンカー、カウンターの範囲を避け、MSメインを中心に圧をかける。変形で逃げられたら解除後に狙うか相方を攻め、追いすぎない。",
+  "missions": [
+   "変形突撃をMSで処理",
+   "ブメの戻りを確認",
+   "起き攻めでアンカーに捕まらない"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/405.html"
+  ],
+  "initial": []
+ },
+ {
+  "id": "014",
+  "name": "トールギスIII",
+  "aliases": [
+   "ギス3",
+   "ギスIII",
+   "ギスⅢ",
+   "トールギス3",
+   "トールギスⅢ"
+  ],
+  "cost": "3000",
+  "rank": "S",
+  "cues": [
+   "前横特射の突撃連射＋フワ格に注意",
+   "上下サブ・横鞭持ちに密着変形しない",
+   "急降下を見てから次の射撃を送る"
+  ],
+  "plan": "【2026/12/05 Wiki確認・戦術は未実機検証】環境：12/3版EXVSDB直近4週 勝率53.6%・使用率1.56%（3000支配率2位）。太いメインとSB、急降下、格CSアメキャンを利用してブースト戦を進める。前横特射から接近してくるので、ロックされている時の近距離変形は危険。下降後の行動や着地を観察し、相方と射線を分けてダウンを取る。",
+  "ng": [
+   "突撃連射の間合いで見られる",
+   "鞭の間合いで起き攻め",
+   "降りテクに追いつこうとブーストを使い切る"
+  ],
+  "ok": [
+   "前横特射を消費し攻撃終了",
+   "相方がロックを引く",
+   "急降下後の着地を相方と狙える"
+  ],
+  "weapons": [
+   {
+    "name": "前横特射：突撃連射",
+    "spec": "1発・128・フワ格派生",
+    "tip": "同じ高度の逃げと上昇逃げ両方を咎められる可能性。MSで軸を外す。"
+   },
+   {
+    "name": "メイン：メガキャノン",
+    "spec": "8発・常時3秒・90",
+    "tip": "太いBRに軸を合わせない。"
+   },
+   {
+    "name": "N/前/横/後サブ：ヒートロッド",
+    "spec": "無制限",
+    "tip": "アンカー・縦方向・横薙ぎを警戒。密着を急がない。"
+   },
+   {
+    "name": "後格／特格：SB",
+    "spec": "無制限・急降下/特殊移動",
+    "tip": "降下は着地とは限らない。次の行動を見て弾を送る。"
+   },
+   {
+    "name": "格CS：トーラス",
+    "spec": "チャージ式・メインC",
+    "tip": "アメキャンを見て深追いを止める。"
+   },
+   {
+    "name": "N格：射撃バリア",
+    "spec": "無制限",
+    "tip": "正面射撃迎撃を過信しない。"
+   }
+  ],
+  "oki": "鞭は弾数無制限のため吐かせるより射程で拒否する。MSメインの間合いで動かし、相方とのダブロを利用する。",
+  "missions": [
+   "前横特射を警戒して開幕に被弾しない",
+   "鞭の間合い外から起き攻め",
+   "急降下先への射撃を試す"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/85.html",
+   "https://exvsdb.com/exvs2ib/rank/"
+  ],
+  "initial": []
+ },
+ {
+  "id": "015",
+  "name": "サザビー",
+  "aliases": [
+   "サザ",
+   "サザビー",
+   "SAZABI"
+  ],
+  "cost": "3000",
+  "rank": "S",
+  "cues": [
+   "横特射の散弾に正面変形しない",
+   "ファンネル・格CSの時間差を処理",
+   "降りテクを追い回さず射線を分ける"
+  ],
+  "plan": "【2026/12/05 Wiki確認・戦術は未実機検証】環境：12/3版EXVSDB直近4週 勝率52.0%・使用率1.98%（3000支配率3位）。散弾とファンネルを起点に格CSや横特射メインで落下を挟み、高機動でブースト有利を作る。サブ格闘派生のフワ格にも注意。ヴィシャスは相手がこちらを見ている間は攻め変形を抑え、相方が取ったダウンを短く活用する。自分がサザビーを使う経験から、落下択を使う直前・使った直後のブーストを観察したい。",
+  "ng": [
+   "横特射や射CSの散弾範囲にいる",
+   "サブ派生のフワ格が届く",
+   "ファンネル・アシストが残っている"
+  ],
+  "ok": [
+   "散弾と時間差攻撃が終了",
+   "相方がロックを引く",
+   "ダウンから敵相方のカットなしで攻められる"
+  ],
+  "weapons": [
+   {
+    "name": "横特射：メガ粒子砲拡散",
+    "spec": "1発・メインC可",
+    "tip": "散弾と落下を兼ねる。見られている時に近づかない。"
+   },
+   {
+    "name": "射CS：拡散",
+    "spec": "チャージ式・移動撃ち",
+    "tip": "横特射を使わせても近距離には散弾が残る。"
+   },
+   {
+    "name": "N/レバサブ：ファンネル",
+    "spec": "1発・包囲／移動照射",
+    "tip": "本体とファンネルの射線を別々に見る。"
+   },
+   {
+    "name": "サブ格闘派生：飛び込み突き",
+    "spec": "サブから派生・フワ格",
+    "tip": "上昇だけで逃げない。格闘移行を見て回避。"
+   },
+   {
+    "name": "格CS：ヤクト・ドーガ",
+    "spec": "チャージ式・メインC",
+    "tip": "射撃または時間差突撃から落下する。"
+   },
+   {
+    "name": "N特射：照射",
+    "spec": "1発・239",
+    "tip": "変形終了の硬直や着地を取られない。"
+   }
+  ],
+  "oki": "横特射だけでなく射CSの散弾もある。斜め上など距離を残した位置からMSメインで動かし、降りテクで逃げられたら追いすぎない。",
+  "missions": [
+   "横特射の散弾を避ける",
+   "サブ派生に上昇だけで逃げない",
+   "自分のサザビー視点で狙いたくなる変形をなくす"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/225.html",
+   "https://exvsdb.com/exvs2ib/rank/"
+  ],
+  "initial": []
+ },
+ {
+  "id": "016",
+  "name": "X1フルクロス",
+  "aliases": [
+   "フルクロス",
+   "フルクロ",
+   "X1FC",
+   "クロスボーン・ガンダムX1フルクロス"
+  ],
+  "cost": "3000",
+  "rank": "S",
+  "cues": [
+   "射撃・格闘解放の有無を確認",
+   "格闘解放中の横鞭・縦鞭に密着しない",
+   "両解放は耐え、未解放に相方と攻める"
+  ],
+  "plan": "【2026/12/05 Wiki確認・戦術は未実機検証】環境：12/3版EXVSDB直近4週 勝率56.1%・使用率0.55%（3000支配率4位）。射撃CS・格闘CSによる2種の時限強化を管理する機体。両解放時は追い性能と射撃火力が大きく伸びる。覚醒技で強化を再発動できることも考慮し、時間だけで判断しない。マントはビーム射撃を防ぎ、120耐久で使い切り。鞭など非ビーム攻撃の相性は要検証。",
+  "ng": [
+   "両解放中で見られる",
+   "格闘解放中に近距離変形",
+   "マントにビーム射撃を決め打ち"
+  ],
+  "ok": [
+   "解放終了後、相方がロックを引く",
+   "射撃・格闘の両強化がない",
+   "マント破壊後にダウンを取った"
+  ],
+  "weapons": [
+   {
+    "name": "射撃CS／格闘CS",
+    "spec": "各100・時限強化",
+    "tip": "片解放と両解放で警戒対象を変える。"
+   },
+   {
+    "name": "フルクロス",
+    "spec": "耐久120・ビームバリア・非回復",
+    "tip": "ビーム属性の射撃が防がれる。実弾・格闘の有効性を武装別に確認。"
+   },
+   {
+    "name": "Nサブ／格CS中横サブ",
+    "spec": "無制限・縦鞭／横鞭",
+    "tip": "高さだけで起き攻めの安全を判断しない。"
+   },
+   {
+    "name": "射CS中特射",
+    "spec": "メイン弾共有・移動連射／照射",
+    "tip": "同高度の変形を狩られないよう、軸を外す。"
+   },
+   {
+    "name": "特格：手動リロード",
+    "spec": "メイン＆特射回復",
+    "tip": "弾切れで安全と思わない。"
+   },
+   {
+    "name": "覚醒技",
+    "spec": "1・両強化即時発動",
+    "tip": "解放終了直後でも覚醒を確認。"
+   }
+  ],
+  "oki": "格闘解放中の鞭を避けて間合い外から圧をかける。未解放で相方がダウンを取った時に攻める。マントの有無を確認。",
+  "missions": [
+   "射撃/格闘解放を識別",
+   "両解放中の被弾を減らす",
+   "未解放時にダウンを取る"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/136.html",
+   "https://exvsdb.com/exvs2ib/rank/"
+  ],
+  "initial": []
+ },
+ {
+  "id": "017",
+  "name": "ダリルバルデ",
+  "aliases": [
+   "ダリル",
+   "ダリルバルデ",
+   "グエル"
+  ],
+  "cost": "2500",
+  "rank": "S",
+  "cues": [
+   "レバサブの横一列攻撃を確認",
+   "散弾＋横特の接近を警戒",
+   "前特ピョン格は着地先を取る"
+  ],
+  "plan": "【2026/12/05 Wiki確認・戦術は未実機検証】環境：12/3版EXVSDB直近4週 勝率51.5%・使用率2.54%（2500支配率3位）。イーシュヴァラによる展開・移動狩りと散弾、ピョン格、回り込み突きの連携で近距離を取る。特にレバサブで横移動を制限してから特格を当てる流れを拒否。単独で詰めるのではなく相方の射線を利用する。",
+  "ng": [
+   "レバサブが自機を狙う",
+   "散弾の射程内で見られる",
+   "横特による接近・前特で頭上を取られる"
+  ],
+  "ok": [
+   "サブの突撃まで終了",
+   "散弾を使わせた上で相方がロックを引く",
+   "前特着地先を相方と狙える"
+  ],
+  "weapons": [
+   {
+    "name": "N/レバサブ：イーシュヴァラ",
+    "spec": "共有1発・展開/包囲/横一列",
+    "tip": "N展開は後から突撃、レバ入れは移動狩り。判定が残る間は変形を急がない。"
+   },
+   {
+    "name": "N/横特射：散弾",
+    "spec": "共有1発・高出力射撃派生",
+    "tip": "横移動撃ち・強よろけ。正面接近を避ける。"
+   },
+   {
+    "name": "後特射：ペレットマイン",
+    "spec": "1発・機雷",
+    "tip": "起き攻めの進路に残っている機雷を確認。"
+   },
+   {
+    "name": "前特格：ジャンプ突き",
+    "spec": "無制限・ピョン格",
+    "tip": "視点を狂わせる。真上を追わず水平距離を取る。"
+   },
+   {
+    "name": "横特格：回り込み突き",
+    "spec": "無制限・固定挙動",
+    "tip": "接近の初動に反応して距離を取る。サブとの連携に注意。"
+   },
+   {
+    "name": "N特格：膝蹴り",
+    "spec": "無制限・高発生",
+    "tip": "近距離格闘を決め打ちしない。"
+   }
+  ],
+  "oki": "展開中のビット、散弾、機雷のいずれかが残っていたら密着を控える。前特で跳んだ後の着地に射撃を置く。",
+  "missions": [
+   "レバサブを見て回避",
+   "散弾範囲に入ってから変形しない",
+   "前特の移動先を狙う"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/311.html",
+   "https://exvsdb.com/exvs2ib/rank/"
+  ],
+  "initial": []
+ },
+ {
+  "id": "018",
+  "name": "デスサイズヘル(EW版)",
+  "aliases": [
+   "EWデスヘル",
+   "デスヘルEW",
+   "デスヘル",
+   "デスサイズEW",
+   "死神",
+   "ガンダムデスサイズヘル(EW版)"
+  ],
+  "cost": "2500",
+  "rank": "S",
+  "cues": [
+   "クローク・ジャマーの状態を確認",
+   "前特フワ格とN特の薙ぎ払いを警戒",
+   "アシストを避けて相方側へ逃げる"
+  ],
+  "plan": "【2026/12/05 Wiki確認・戦術は未実機検証】環境：12/3版EXVSDB直近4週 勝率52.4%・使用率1.53%（2500支配率4位）。クローク中はビーム防御とアメキャン、アシスト射撃で事故待ち。通常時はフワ格・回り込み・広範囲薙ぎ払いで近接戦を仕掛ける。ジャマーを持つ場合は誘導頼みの射撃を過信しない。ロックを完全に外さず、接近を拒否しながら敵相方を攻める。",
+  "ng": [
+   "ジャマー中に格闘を狙われる",
+   "前特が届く距離で変形",
+   "クロークにビーム射撃を連打"
+  ],
+  "ok": [
+   "ジャマー終了・格闘の攻撃終了",
+   "クロークを剥がした後に相方とダブロ",
+   "相方がダウンを取った"
+  ],
+  "weapons": [
+   {
+    "name": "クローク形態",
+    "spec": "耐久制ビーム防御・射撃形態",
+    "tip": "クロークを剥がしてもジャマーが残る可能性。追いすぎない。"
+   },
+   {
+    "name": "ハイパージャマー",
+    "spec": "時限誘導切り",
+    "tip": "誘導切り中に弾を撃ち続けず、距離を保つ。"
+   },
+   {
+    "name": "前特格：ジャンプ斬り",
+    "spec": "無制限・フワ格",
+    "tip": "上方向に追従する。MSで格闘のタイミングを見て回避。"
+   },
+   {
+    "name": "N特格：薙ぎ払い",
+    "spec": "無制限・広範囲多段",
+    "tip": "密着起き攻めの迎撃に注意。"
+   },
+   {
+    "name": "横特格：回り込み斬り",
+    "spec": "無制限",
+    "tip": "横方向の攻めに対しても油断しない。"
+   },
+   {
+    "name": "クローク時アシスト",
+    "spec": "ヘビーアームズ等",
+    "tip": "時間差の弾幕に対して早めの誘導切りと移動。"
+   }
+  ],
+  "oki": "クローク・ジャマーを確認し、N特の薙ぎ払いの外からメインで動かす。相手が逃げる場合は追わず相方との2on2を優先。",
+  "missions": [
+   "ジャマー状態を認識",
+   "前特を上昇逃げで受けない",
+   "クローク射撃を避けながら味方と合流"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/307.html",
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/432.html",
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/433.html",
+   "https://exvsdb.com/exvs2ib/rank/"
+  ],
+  "initial": []
+ },
+ {
+  "id": "019",
+  "name": "ストライクガンダム",
+  "aliases": [
+   "ストライク",
+   "無印ストライク",
+   "エール",
+   "ソードストライク",
+   "ランチャーストライク",
+   "IWSP",
+   "I.W.S.P."
+  ],
+  "cost": "2000",
+  "rank": "A+",
+  "cues": [
+   "IWSPのレールガンを最警戒",
+   "ソードに密着して格闘を決め打ちしない",
+   "非IWSP時に相方と試合を動かす"
+  ],
+  "plan": "【2026/12/05 Wiki確認・戦術は未実機検証】環境：12/3版EXVSDB直近4週 勝率53.9%・使用率0.74%（2000支配率1位）。エールで位置を取り、ソードで迎撃、ランチャーで照射、IWSPで時限強化を押し付ける。10/1調整で通常3形態の射CSは2機同時の援護に変化。格闘前派生の完走でもIWSPへ換装できるので、強化ゲージだけで安心しない。",
+  "ng": [
+   "IWSPに中距離で見られる",
+   "ソードの近距離迎撃圏",
+   "ランチャーの照射と軸が合う"
+  ],
+  "ok": [
+   "IWSP終了後",
+   "ランチャーの照射を外させた",
+   "相方がロックを引きエールからダウンを取れた"
+  ],
+  "weapons": [
+   {
+    "name": "IWSPサブ：レールガン",
+    "spec": "3発・130・高弾速実弾",
+    "tip": "見られている時の変形と着地を抑える。"
+   },
+   {
+    "name": "通常3形態の射CS",
+    "spec": "チャージ式・アシスト2機",
+    "tip": "射線と突撃を処理してから変形。換装先にも注意。"
+   },
+   {
+    "name": "ソード：ブーメラン等",
+    "spec": "近距離迎撃",
+    "tip": "盾固めから無理に密着しない。"
+   },
+   {
+    "name": "ランチャー：照射",
+    "spec": "砲撃形態",
+    "tip": "軸を外し相方を見ながら詰める。"
+   },
+   {
+    "name": "格闘前派生",
+    "spec": "完走時IWSPへ換装",
+    "tip": "コンボをカット可能なら早めに。強化への移行を確認。"
+   }
+  ],
+  "oki": "起き上がり直後の形態を確認。ソードの迎撃範囲とIWSPのレールガンを警戒し、エールまたはランチャー時に相方と攻める。",
+  "missions": [
+   "IWSPに攻め変形しない",
+   "射CSの2機を確認",
+   "強化終了後にダウンを取る"
+  ],
+  "sources": [
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/353.html",
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/355.html",
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/356.html",
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/357.html",
+   "https://w.atwiki.jp/exvs2infiniteboost/pages/354.html",
+   "https://exvsdb.com/exvs2ib/rank/"
+  ],
+  "initial": []
+ }
+];
+const $=id=>document.getElementById(id);const KEY='vicious-matchup-db-v1';const empty=()=>({edits:{},custom:[],favorites:[],notes:{},checks:{}});let state=empty(), storageOK=true;let selected='004',filter='all',tab='quick',editing=null;const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s・＋+]/g,'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));const arr=x=>Array.isArray(x)?x:[];const plain=x=>x&&typeof x==='object'&&!Array.isArray(x);const str=x=>typeof x==='string'?x:'';function cleanEntry(x){if(!plain(x)||!/^\w[\w-]{0,79}$/.test(str(x.id))||!str(x.name).trim())throw Error('機体データの形式が不正です');return {id:x.id,name:x.name,aliases:arr(x.aliases).filter(a=>typeof a==='string'),cost:['3000','2500','2000','1500','pair','other'].includes(x.cost)?x.cost:'other',rank:['S','A+','A','B','未評価'].includes(x.rank)?x.rank:'未評価',cues:arr(x.cues).filter(a=>typeof a==='string'),plan:str(x.plan),ng:arr(x.ng).filter(a=>typeof a==='string'),ok:arr(x.ok).filter(a=>typeof a==='string'),weapons:arr(x.weapons).filter(plain).map(w=>({name:str(w.name),spec:str(w.spec),tip:str(w.tip)})),oki:str(x.oki),missions:arr(x.missions).filter(a=>typeof a==='string'),sources:arr(x.sources).filter(a=>typeof a==='string'),initial:arr(x.initial).filter(plain).map(n=>({text:str(n.text),date:str(n.date)}))}}function validate(x){if(!plain(x)||!plain(x.edits)||!Array.isArray(x.custom)||!Array.isArray(x.favorites)||!plain(x.notes)||!plain(x.checks))throw Error('バックアップ形式が不正です');let s=empty();for(const b of base){if(Object.hasOwn(x.edits,b.id))s.edits[b.id]=cleanEntry({...x.edits[b.id],id:b.id})}const seen=new Set(base.map(b=>b.id));for(const c of x.custom){const e=cleanEntry(c);if(!e.id.startsWith('u-')||seen.has(e.id))throw Error('追加データのIDが不正または重複しています');seen.add(e.id);s.custom.push(e)}s.favorites=x.favorites.filter(a=>seen.has(a));for(const id of seen){if(Object.hasOwn(x.notes,id))s.notes[id]=arr(x.notes[id]).filter(plain).map(n=>({id:str(n.id),text:str(n.text),date:str(n.date)}));if(Object.hasOwn(x.checks,id))s.checks[id]=arr(x.checks[id]).filter(a=>typeof a==='string')}return s}function msg(t){$('status').textContent=t}function save(t='端末に保存しました'){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;msg(t)}catch(e){storageOK=false;msg('端末保存に失敗しました。管理からJSONを保存してください。')}}function all(){return [...base.map(b=>state.edits[b.id]||b),...state.custom]}function entry(){return all().find(x=>x.id===selected)}function isFav(id){return state.favorites.includes(id)}const filters=[['all','すべて'],['fav','★ お気に入り'],['3000','3000'],['2500','2500'],['2000','2000'],['1500','1500'],['new','追加9件'],['pair','ペア']];function drawFilters(){$('filters').innerHTML=filters.map(([v,l])=>`<button type="button" data-filter="${v}" class="${filter===v?'active':''}" aria-pressed="${filter===v}">${l}</button>`).join('')}function results(){let q=norm($('search').value);return all().filter(x=>(filter==='all'||(filter==='fav'?isFav(x.id):filter==='new'?Number(x.id)>=11&&Number(x.id)<=19:x.cost===filter))&&(!q||norm([x.name,...x.aliases,...x.cues,x.plan,...x.weapons.map(w=>w.name+' '+w.tip),x.oki,...arr(state.notes[x.id]).map(n=>n.text)].join(' ')).includes(q)))}function drawList(){const xs=results();$('list').innerHTML=`<div class="list-head">${xs.length} / ${all().length} 件 · タップして対策を表示</div>`+xs.map(x=>`<button type="button" data-id="${esc(x.id)}" class="entry ${selected===x.id?'active':''}"><span class="num">${esc(x.id.startsWith('u-')?'＋':x.id)}</span><span class="label">${esc(x.name)}<br><small class="${x.cost==='pair'?'pair':''}">${x.cost==='pair'?'ペア対策':esc(x.cost)+' COST'}</small></span>${isFav(x.id)?'<span class="star">★</span>':''}<span class="rank">${esc(x.rank)}</span></button>`).join('')+(!xs.length?'<div class="empty">該当する機体がありません。</div>':'')}
+const listHTML=a=>a.length?'<ul>'+a.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="muted">未登録</p>';function safeURL(s){try{const u=new URL(s);return ['https:','http:'].includes(u.protocol)?u.href:null}catch{return null}}function render(){const x=entry();if(!x){$('view').innerHTML='<div class="panel">機体を選んでください。</div>';return}const checks=arr(state.checks[x.id]);const done=x.missions.filter(m=>checks.includes(m)).length;const notes=arr(state.notes[x.id]);let body='';if(tab==='quick'){body=`<div class="panel"><h3>試合前 10秒確認</h3>${x.cues.map(c=>`<div class="cue">${esc(c)}</div>`).join('')||'<p class="muted">未登録</p>'}<p class="key">攻め時は武装の消費＋ロック状況で判断。</p></div><div class="grid2"><div class="panel box red"><h3>変形 NG</h3>${listHTML(x.ng)}</div><div class="panel box green"><h3>攻め時</h3>${listHTML(x.ok)}</div></div>`}else if(tab==='research'){body=`<div class="panel"><h3>勝ち筋・立ち回り</h3><p>${esc(x.plan)||'未登録'}</p></div><div class="panel"><h3>警戒武装・リロード</h3><p class="notice">${Number(x.id)>=11&&Number(x.id)<=19?'12/5時点の現行Wiki参照。未確認のリロード秒数は省略。対面相性は仮説。':'過去のチャット記載値。最新アップデート未照合。'}</p>${x.weapons.map(w=>`<div class="weapon"><b>${esc(w.name)}</b><span>${esc(w.spec)}</span><p>${esc(w.tip)}</p></div>`).join('')||'未登録'}</div><div class="grid2"><div class="panel box red"><h3>変形 NG</h3>${listHTML(x.ng)}</div><div class="panel box green"><h3>攻め時</h3>${listHTML(x.ok)}</div></div><div class="panel"><h3>起き攻め・被起き攻め</h3><p>${esc(x.oki)||'未登録'}</p></div><div class="panel"><h3>参考資料</h3>${[...x.sources,'https://w.atwiki.jp/exvs2infiniteboost/pages/404.html'].map((s,i)=>safeURL(s)?`<p><a href="${esc(safeURL(s))}" target="_blank" rel="noopener noreferrer">${i===x.sources.length?'ヴィシャス Wiki':esc(s)}</a></p>`:'').join('')}<p class="notice">元チャットの参照先。現在の内容は再検証していません。</p></div>`}else{body=`<div class="panel"><div class="section-title"><h3>練習ミッション</h3><span>${done} / ${x.missions.length}</span></div><div class="progress"><i style="width:${x.missions.length?100*done/x.missions.length:0}%"></i></div>${x.missions.map((m,i)=>`<label class="mission"><input type="checkbox" data-mission="${i}" ${checks.includes(m)?'checked':''}><span>${esc(m)}</span></label>`).join('')||'<p class="muted">未登録</p>'}<button type="button" id="clearChecks">達成状況をリセット</button></div><div class="panel"><h3>実戦メモ</h3><form id="noteForm"><textarea id="noteInput" placeholder="被弾した武装・状況・試した対策など" required maxlength="4000" aria-label="新規メモ"></textarea><div class="actions"><button type="submit" class="primary">メモを保存</button></div></form>${x.initial.map(n=>`<div class="note"><small>${esc(n.date)} · チャット由来</small><div>${esc(n.text)}</div></div>`).join('')}${notes.map((n,i)=>`<div class="note"><div class="actions"><small>${esc(n.date)}</small><button type="button" data-delete-note="${i}">削除</button></div><div>${esc(n.text)}</div></div>`).join('')}</div>`} $('view').innerHTML=`<div class="panel hero"><div class="hero-top"><div><div class="eyebrow">${x.cost==='pair'?'PAIR STRATEGY':'MATCHUP / '+esc(x.id.startsWith('u-')?'CUSTOM':x.id)}</div><h2>${esc(x.name)}</h2><span class="badge">優先度 ${esc(x.rank)}</span><span class="badge">${x.cost==='pair'?'ペア対策':esc(x.cost)+' COST'}</span><span class="badge">${x.id.startsWith('u-')?'追加データ':'チャット収録・未再検証'}</span></div><button id="fav" type="button" aria-label="お気に入り" aria-pressed="${isFav(x.id)}" class="${isFav(x.id)?'star':''}">${isFav(x.id)?'★':'☆'}</button></div><div class="tabs" role="group" aria-label="表示モード">${[['quick','試合前'],['research','詳細研究'],['notes','練習・メモ']].map(([v,l])=>`<button type="button" data-tab="${v}" class="${tab===v?'active':''}" aria-pressed="${tab===v}">${l}</button>`).join('')}</div><div class="actions"><button type="button" id="edit">対策を編集</button>${x.cost==='pair'&&x.id==='010'?'<button type="button" data-jump="004">DX</button><button type="button" data-jump="005">ミカエリス</button>':''}</div></div>${body}`}
+function openEntry(id){selected=id;tab='quick';$('layout').classList.add('opened');drawList();render();if(matchMedia('(max-width:700px)').matches)$('layout').scrollIntoView({block:'start'})}function refresh(){drawFilters();drawList();render()}$('filters').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;filter=b.dataset.filter;$('layout').classList.remove('opened');drawFilters();drawList()});$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openEntry(b.dataset.id)});$('search').addEventListener('input',()=>{$('layout').classList.remove('opened');drawList()});$('search').addEventListener('keydown',e=>{if(e.key==='Enter'&&results().length){e.preventDefault();openEntry(results()[0].id);$('search').blur()}});$('back').onclick=()=>{$('layout').classList.remove('opened');$('search').focus({preventScroll:true})};$('view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=entry();if(b.dataset.tab){tab=b.dataset.tab;render()}else if(b.dataset.jump){openEntry(b.dataset.jump)}else if(b.id==='fav'){state.favorites=isFav(x.id)?state.favorites.filter(id=>id!==x.id):[...state.favorites,x.id];save();refresh()}else if(b.id==='edit'){edit(x)}else if(b.id==='clearChecks'){state.checks[x.id]=[];save();render()}else if(b.dataset.deleteNote!==undefined&&confirm('この実戦メモを削除しますか？')){state.notes[x.id].splice(Number(b.dataset.deleteNote),1);save();render()}});$('view').addEventListener('change',e=>{if(e.target.dataset.mission===undefined)return;const x=entry(),m=x.missions[Number(e.target.dataset.mission)];if(!m)return;let a=arr(state.checks[x.id]).filter(c=>c!==m);if(e.target.checked)a.push(m);state.checks[x.id]=a;save();render()});$('view').addEventListener('submit',e=>{if(e.target.id!=='noteForm')return;e.preventDefault();const t=$('noteInput').value.trim();if(!t)return;const x=entry();state.notes[x.id]=[{id:'n-'+Date.now(),text:t,date:new Date().toLocaleString('ja-JP')},...arr(state.notes[x.id])];save();render();drawList()});function edit(x){editing=x?.id||null;$('editTitle').textContent=x?'対策を編集':'対策を追加';$('ename').value=x?.name||'';$('ealias').value=x?.aliases.join('、')||'';$('ecost').value=x?.cost||'2500';$('erank').value=x?.rank||'未評価';$('ecues').value=x?.cues.join('\n')||'';$('eplan').value=x?.plan||'';$('eng').value=x?.ng.join('\n')||'';$('eok').value=x?.ok.join('\n')||'';$('ew').value=x?.weapons.map(w=>[w.name,w.spec,w.tip].join(' | ')).join('\n')||'';$('eoki').value=x?.oki||'';$('emissions').value=x?.missions.join('\n')||'';$('esources').value=x?.sources.join('\n')||'';$('editor').showModal()}$('add').onclick=()=>edit(null);$('cancelEdit').onclick=()=>$('editor').close();const lines=id=>$(id).value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);$('editForm').onsubmit=e=>{e.preventDefault();if(!$('ename').value.trim()||!lines('ecues').length)return;const old=editing?entry():null;const id=editing||'u-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);const x={id,name:$('ename').value.trim(),aliases:$('ealias').value.split(/[、,，]/).map(s=>s.trim()).filter(Boolean),cost:$('ecost').value,rank:$('erank').value,cues:lines('ecues'),plan:$('eplan').value.trim(),ng:lines('eng'),ok:lines('eok'),weapons:lines('ew').map(s=>{const [name,spec,...tip]=s.split('|').map(t=>t.trim());return{name,spec:spec||'',tip:tip.join(' | ')}}),oki:$('eoki').value.trim(),missions:lines('emissions'),sources:lines('esources').filter(s=>safeURL(s)),initial:old?.initial||[]};if(base.some(b=>b.id===id))state.edits[id]=x;else{state.custom=state.custom.filter(c=>c.id!==id);state.custom.push(x)}$('editor').close();$('search').value='';filter='all';save();drawFilters();openEntry(id)};$('settings').onclick=()=>$('manage').showModal();$('closeManage').onclick=()=>$('manage').close();$('export').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,...state},null,2)],{type:'application/json'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download='vicious-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)};$('import').onclick=()=>$('file').click();$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;try{if(f.size>5e6)throw Error('ファイルが大きすぎます');const next=validate(JSON.parse(await f.text()));if(confirm('端末のデータをこのバックアップで置き換えますか？')){state=next;selected=entry()?.id||'004';save('バックアップを復元しました');refresh();$('manage').close()}}catch(e){alert('読み込みできません：'+e.message)}finally{$('file').value=''}};$('reset').onclick=()=>{if(confirm('編集・追加・メモ・お気に入り・達成状況を全て初期化しますか？')){state=empty();selected='004';filter='all';tab='quick';$('search').value='';save('初期化しました');refresh();$('manage').close()}};try{const saved=localStorage.getItem(KEY);if(saved)state=validate(JSON.parse(saved))}catch(e){storageOK=false}refresh();if(!storageOK)msg('端末保存に制限があります。JSONバックアップを利用してください。');
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(console.warn)}</script></body></html>
